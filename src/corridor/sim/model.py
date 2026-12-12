@@ -313,8 +313,19 @@ class _Corridor:
         intervalles = self.streams.stream("intervalle")
         tailles = self.streams.stream("taille_navire")
         cadences = self.streams.stream("cadence_dechargement")
+        planifie = self.config.processus_arrivees_exogenes == "planifie"
+        rang = 0
         while True:
-            yield self.env.timeout(self.samplers.interval_h.sample(intervalles))
+            if planifie:
+                # créneau n × intervalle moyen, retard uniforme borné : l'écart au créneau
+                # ne s'accumule pas, contrairement aux intervalles d'un renouvellement
+                rang += 1
+                gigue = self.config.gigue_arrivees_h
+                arrivee = (rang * self.config.intervalle_moyen_arrivees_h
+                           + intervalles.uniform(-gigue, gigue))
+                yield self.env.timeout(max(0.0, arrivee - self.env.now))
+            else:
+                yield self.env.timeout(self.samplers.interval_h.sample(intervalles))
             size_t = self.samplers.vessel_size_t.sample(tailles)
             rate = self.samplers.discharge_rate_t_par_h.sample(cadences)
             self._engager(size_t)

@@ -2,8 +2,10 @@
 
 Tout vient des résultats déjà calculés et sauvegardés par leurs scripts :
 
-- `paper/figures/thesis.pdf` : β selon l'horizon, modèle exogène contre modèle endogène, lu
-  dans `data/sim/convergence_horizon_baseline.json` et
+- `paper/figures/thesis.pdf` : β selon l'horizon, modèle exogène (renouvellement, et
+  planifié avec gigue bornée : la condition limite de l'étape 10) contre modèle endogène, lu
+  dans `data/sim/convergence_horizon_baseline.json`,
+  `data/sim/convergence_horizon_baseline_planifie.json` et
   `data/sim/convergence_horizon_baseline_endogene.json` (`scripts/convergence_horizon.py`) ;
 - `paper/figures/factorial.pdf` : le plan factoriel poste × stockage sur le modèle corrigé,
   lu dans `data/sim/factoriel_endogene.json` (`scripts/factoriel_endogene.py`) ;
@@ -79,17 +81,21 @@ def donnees_validation(carte: dict, observes: dict, cv: float | None = None) -> 
     return {"series": series, "observe": donnees["observe"]}
 
 
-def donnees_these(brut_exogene: dict, brut_endogene: dict) -> dict:
-    """β(T) avec IC 95 % des deux modèles, et β∞ par moyennes par lots de l'endogène."""
+def donnees_these(brut_exogene: dict, brut_endogene: dict,
+                  brut_planifie: dict | None = None) -> dict:
+    """β(T) avec IC 95 % de chaque modèle, et β∞ par moyennes par lots de l'endogène."""
     sortie = {}
-    for cle, brut in (("exogene", brut_exogene), ("endogene", brut_endogene)):
+    modeles = [("exogene", brut_exogene), ("endogene", brut_endogene)]
+    if brut_planifie is not None:
+        modeles.insert(1, ("planifie", brut_planifie))
+    for cle, brut in modeles:
         lignes = ch.analyser(brut)["lignes"]
         sortie[cle] = {"horizons": [ligne["annees"] for ligne in lignes],
                        "beta": [ligne["beta"].mean for ligne in lignes],
                        "bas": [ligne["beta"].low for ligne in lignes],
                        "haut": [ligne["beta"].high for ligne in lignes]}
-    if sortie["exogene"]["horizons"] != sortie["endogene"]["horizons"]:
-        raise ValueError("les deux modèles doivent être lus aux mêmes horizons")
+    if any(sortie[cle]["horizons"] != sortie["exogene"]["horizons"] for cle in sortie):
+        raise ValueError("les modèles doivent être lus aux mêmes horizons")
     lots = brut_endogene.get("lots")
     if lots:
         limite = ch.estimate(lots["betas"])
@@ -97,9 +103,11 @@ def donnees_these(brut_exogene: dict, brut_endogene: dict) -> dict:
     return sortie
 
 
-def figure_these(brut_exogene: dict, brut_endogene: dict, chemin: Path) -> Path:
-    donnees = donnees_these(brut_exogene, brut_endogene)
-    styles = {"exogene": ("#d62728", "o"), "endogene": ("#1f77b4", "s")}
+def figure_these(brut_exogene: dict, brut_endogene: dict, chemin: Path,
+                 brut_planifie: dict | None = None) -> Path:
+    donnees = donnees_these(brut_exogene, brut_endogene, brut_planifie)
+    styles = {"exogene": ("#d62728", "o"), "planifie": ("#7f7f7f", "^"),
+              "endogene": ("#1f77b4", "s")}
     with plt.rc_context(STYLE):
         figure, ax = plt.subplots(figsize=(LARGEUR_COLONNE_POUCES, 2.45),
                                   constrained_layout=True)
@@ -108,7 +116,7 @@ def figure_these(brut_exogene: dict, brut_endogene: dict, chemin: Path) -> Path:
             ax.axhspan(bas, haut, color="#1f77b4", alpha=0.15, linewidth=0)
             ax.axhline(moyenne, color="#1f77b4", linewidth=0.6, linestyle=":",
                        label=libelle("beta_lots", LANGUE))
-        for cle in ("exogene", "endogene"):
+        for cle in [c for c in ("exogene", "planifie", "endogene") if c in donnees]:
             d = donnees[cle]
             couleur, marque = styles[cle]
             ax.fill_between(d["horizons"], d["bas"], d["haut"], color=couleur, alpha=0.18,
@@ -191,14 +199,17 @@ def main(argv=None) -> int:
     parser.add_argument("--validation", type=Path, default=va.DEFAULT_JSON)
     parser.add_argument("--exogene", type=Path, default=ch.chemin_json(SCENARIO_EXOGENE))
     parser.add_argument("--endogene", type=Path, default=ch.chemin_json(SCENARIO_ENDOGENE))
+    parser.add_argument("--planifie", type=Path,
+                        default=ch.chemin_json(SCENARIO_EXOGENE, "planifie"))
     args = parser.parse_args(argv)
 
     exogene = json.loads(args.exogene.read_text(encoding="utf-8"))
     endogene = json.loads(args.endogene.read_text(encoding="utf-8"))
+    planifie = json.loads(args.planifie.read_text(encoding="utf-8"))
     par_variante = fe.depuis_json(json.loads(args.factoriel.read_text(encoding="utf-8")))
     carte = va.depuis_json(json.loads(args.validation.read_text(encoding="utf-8")))
     observes = {p: va.observe(bornes) for p, bornes in va.PERIODES.items()}
-    for chemin in (figure_these(exogene, endogene, args.sortie / "thesis.pdf"),
+    for chemin in (figure_these(exogene, endogene, args.sortie / "thesis.pdf", planifie),
                    figure_factorielle(par_variante, args.sortie / "factorial.pdf"),
                    figure_validation(carte, observes, args.sortie / "validation.pdf")):
         print(f"figure écrite : {chemin}")

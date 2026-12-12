@@ -40,6 +40,9 @@ EXPEDITION_POLICIES = ("pull", "push")
 #: Origines des arrivées de minéraliers (voir simulation.politique_approvisionnement).
 SUPPLY_POLICIES = ("exogene", "point_de_commande")
 
+#: Processus des arrivées exogènes (voir simulation.processus_arrivees_exogenes).
+ARRIVAL_PROCESSES = ("renouvellement", "planifie")
+
 #: Façons dont le four perd ses heures non productives (voir simulation.mode_arrets_dri).
 BREAKDOWN_MODES = ("continu", "discret")
 
@@ -202,6 +205,8 @@ class SimConfig:
     cv_durees_rail: float
     fraction_stock_initial: float
     politique_approvisionnement: str  # exogene | point_de_commande
+    processus_arrivees_exogenes: str  # renouvellement | planifie
+    gigue_arrivees_h: float  # planifié : demi-largeur du retard uniforme autour du créneau
     delai_approvisionnement_h: float
     cv_delai_approvisionnement: float
     point_de_commande_j: float
@@ -310,6 +315,10 @@ class SimConfig:
             cv_durees_rail=value_of(v, "simulation.cv_durees_rail"),
             fraction_stock_initial=fraction_initiale,
             politique_approvisionnement=approvisionnement,
+            processus_arrivees_exogenes=text_of(
+                v, "simulation.processus_arrivees_exogenes", ARRIVAL_PROCESSES
+            ),
+            gigue_arrivees_h=value_of(v, "simulation.gigue_arrivees_j") * _HOURS_PER_DAY,
             delai_approvisionnement_h=(
                 value_of(v, "approvisionnement.delai_moyen_j") * _HOURS_PER_DAY
             ),

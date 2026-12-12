@@ -101,6 +101,17 @@ def test_la_these_lit_les_deux_modeles_aux_memes_horizons():
     assert bas < moyenne < haut
 
 
+def test_la_these_accepte_la_courbe_planifiee():
+    exogene = _brut(fp.SCENARIO_EXOGENE, lambda h: 0.1 * h ** 0.5)
+    endogene = _brut(fp.SCENARIO_ENDOGENE, lambda h: 0.01 * h)
+    planifie = _brut(fp.SCENARIO_EXOGENE, lambda h: 0.001)
+    planifie["processus"] = "planifie"
+    donnees = fp.donnees_these(exogene, endogene, planifie)
+    assert list(donnees)[:3] == ["exogene", "planifie", "endogene"]
+    # déficit borné : β monte vers 1, plus vite que sous renouvellement
+    assert donnees["planifie"]["beta"] == sorted(donnees["planifie"]["beta"])
+
+
 def test_la_these_refuse_des_horizons_differents():
     exogene = _brut(fp.SCENARIO_EXOGENE, lambda h: 0.1)
     endogene = _brut(fp.SCENARIO_ENDOGENE, lambda h: 0.01)

@@ -328,6 +328,27 @@ simulation:
     value: 365
     unit: jours
     status: connu
+  processus_arrivees_exogenes:
+    value: renouvellement
+    unit: renouvellement | planifie
+    status: technique
+    note: >
+      Forme des arrivées exogènes (`politique_approvisionnement: exogene`).
+      « renouvellement » : intervalles i.i.d. de moyenne intervalle_moyen_arrivees_h et de
+      coefficient de variation dispersion_arrivees (le modèle historique, identique au bit
+      près). « planifie » : le navire n est prévu au créneau n × intervalle moyen et arrive
+      avec un retard i.i.d. uniforme sur ± gigue_arrivees_j — le nombre d'arrivées reste à
+      distance bornée de t / intervalle. Ajouté à l'étape 10 comme condition limite de la
+      thèse (scripts/condition_limite.py) ; dispersion_arrivees y est sans effet.
+  gigue_arrivees_j:
+    value: 3.0
+    range: [0.0, 8.0]
+    unit: jours
+    status: estimé
+    note: >
+      Demi-largeur du retard uniforme des arrivées planifiées. Valeur de travail sans
+      source, choisie pour l'expérience de la condition limite ; tant qu'elle reste sous la
+      moitié de l'intervalle moyen (~17 j en baseline), deux navires ne se croisent pas.
   dispersion_arrivees:
     value: 0.0
     range: [0.0, 1.5]

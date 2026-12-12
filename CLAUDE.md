@@ -835,6 +835,16 @@ Résultats principaux (détails, tableaux et mises en garde dans le README) :
     **Faite le 2026-10-26 : elle échoue** (voir décisions, étape 3). La règle tient donc
     toujours : aucun résultat endogène ne décrit le site tant qu'un mécanisme de
     regroupement n'a pas été choisi et validé à son tour.
+    **Étape 10 (2026-12-12)** : *condition limite* — arrivées exogènes planifiées (créneau
+    n × intervalle, retard uniforme ± 3 j, `simulation.processus_arrivees_exogenes`,
+    défaut identique au bit près, vérifié sur 20 cas). Hypothèse « β converge vers une
+    limite < 1, exposant ≈ 1 » **non confirmée** : perte 0,03-0,04 %, plateau apparent, mais
+    lots sur 400 ans en désaccord ; à tailles constantes, **aucune rupture** (β = 1, déficit
+    borné). Toute offre exogène calée sur la demande a β → 1 ; seul le renouvellement en fait
+    un transitoire lent (T^(−1/2)) et gros. *Pré-enregistrement* `prereg-v1`
+    (`docs/preregistration.md`, bandes figées par SHA-256). **Collecte en panne depuis le
+    2026-12-05 : certificat TLS du port expiré le 2026-12-04** — ne pas désactiver la
+    vérification TLS sans décision explicite du porteur du projet.
     **Seconde attente minerai observée (étape 9)** : IAN M, 159,4 h en rade avant QW/7
     (29/10 → 04/11), dans la plage du maximum simulé (160-172 h) mais toujours dans la
     queue de la distribution.
@@ -925,6 +935,10 @@ python scripts/ordre_accostage.py             # test FIFO sur les escales observ
 python scripts/convergence_horizon.py --scenario baseline --depuis-json  # sans simuler
 python scripts/figures_papier.py              # figures du papier (anglais, PDF), sans simuler
 python scripts/depassements.py                # β avec et sans dépassements (~14 min)
+python scripts/convergence_horizon.py --arrivees planifie [--tailles-constantes] --lots-annees 400
+                                              # condition limite : arrivées planifiées (~30 min)
+python scripts/preenregistrement.py afficher  # bandes figées du pré-enregistrement
+python scripts/preenregistrement.py tester    # verdict, seulement après la fenêtre (refuse avant)
 cd paper && latexmk                           # le papier ; chaque nombre dans paper/NOMBRES.md
 ```
 

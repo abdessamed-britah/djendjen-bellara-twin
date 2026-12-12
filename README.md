@@ -1497,6 +1497,55 @@ limite de 45 s est dépassée. Plutôt que de continuer à la réduire, `REPRODU
 la porter à 90 s sur secteur, à renégocier vers 2 300 tests ; la limite actuelle reste en
 vigueur tant que la proposition n'est pas acceptée.
 
+### Condition limite et pré-enregistrement (étape 10)
+
+#### Des arrivées planifiées n'ont pas davantage de régime stationnaire
+
+*Sert la **généralité** : elle dit exactement quelle hypothèse produit le piège, et laquelle
+ne fait que le rendre visible.*
+
+Troisième processus d'arrivée exogène (`simulation.processus_arrivees_exogenes: planifie`) :
+le navire n est prévu au créneau n × intervalle moyen et arrive avec un retard uniforme de
+± 3 jours, sans que l'écart au calendrier s'accumule. Même protocole que la figure de la
+thèse (20 réplications lues de 1 à 50 ans, plus 400 ans par lots ;
+`python scripts/convergence_horizon.py --arrivees planifie --lots-annees 400`). Hypothèse à
+tester, écrite avant le calcul : β converge vers une limite inférieure à 1, exposant proche
+de 1.
+
+| Arrivées exogènes | β à 1 an | β à 50 ans | ce qui est perdu |
+| --- | ---: | ---: | --- |
+| renouvellement (Poisson) | 0,858 | 0,971 | 2,9 à 14 % ; déficit en √T |
+| planifiées ± 3 j, tailles dispersées (cv 0,02) | 1,0000 | 0,9997 | 0,03-0,04 % |
+| planifiées ± 3 j, tailles constantes | 1,0000 | 1,0000 | rien, sur 50 ans comme sur 400 |
+
+**L'hypothèse n'est pas confirmée.** Avec des tailles dispersées, β ne bouge plus de façon
+significative au-delà de 8 ans et l'exposant hors transitoire vaut 0,942 [0,633 ; 1,305],
+ce qui *ressemble* à un régime stationnaire ; mais les moyennes par lots sur 400 ans donnent
+0,9999 ± 0,0001, en désaccord avec les réplications à 50 ans, et dans le sens d'une lente
+montée vers 1. Le contrôle à tailles constantes tranche : **sans dispersion des tailles, la
+gigue seule ne fait aucune rupture**, et le déficit est borné (exposant 0,019 à stock
+initial nul). Les pertes du cas planifié viennent donc de la marche aléatoire des tailles de
+navires, que le calendrier ne supprime pas.
+
+Ce que cela dit de la thèse : **l'absence de régime stationnaire avec β < 1 n'est pas
+propre au renouvellement** — elle tient pour toute offre exogène calée sur la demande, puisque
+la perte rapportée à l'horizon tend alors vers zéro. Ce qui est propre au renouvellement,
+c'est la **vitesse** : un transitoire en T^(−1/2) de plusieurs points de β, qui rend un
+chiffre à un an ininterprétable, là où un calendrier le réduit à quelques dix-millièmes.
+
+#### Pré-enregistrement
+
+*Sert l'**importance** : une validation prospective, la seule qu'un relecteur ne peut pas
+soupçonner d'avoir été ajustée.*
+
+`docs/preregistration.md` (étiquette `prereg-v1`, 2026-12-12) fige, avant toute donnée,
+les prédictions du modèle endogène pour 182 jours de collecte : nombre d'arrivées de
+minéraliers, attente moyenne en rade et CA2 des intervalles, avec leurs bandes au risque
+global de 5 % et la règle réfuté / non réfuté / non concluant / abandonné. **La collecte est
+en panne depuis le 2026-12-05** (certificat TLS du site du port expiré le 2026-12-04) :
+l'ouverture de la fenêtre attend sa reprise, au plus tard le 2027-03-15.
+
+
 > **Ces chiffres ne sont pas des prévisions.** Les deux paramètres qui les pilotent ne sont
 > pas sourcés : la **régularité des arrivées** de minéraliers (statut *estimé*, jamais
 > mesurée) et les **capacités de stockage** du port et de l'usine (statut *inconnu*). Le

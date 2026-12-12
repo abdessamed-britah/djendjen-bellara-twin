@@ -54,7 +54,17 @@ horizon, avec et sans stock initial, heures de rupture, β des lots — dans
 `data/sim/convergence_horizon_<scénario>.json`, et `--depuis-json` refait toute l'analyse
 et la figure sans simuler. C'est ce fichier que lit la figure de la thèse du papier.
 
+**Condition limite (étape 10).** `--arrivees planifie` remplace, en exogène, le
+renouvellement par des arrivées planifiées avec gigue bornée (`simulation.
+processus_arrivees_exogenes`) : le navire n arrive au créneau n × intervalle moyen, à un
+retard uniforme près. Le nombre d'arrivées reste alors collé au calendrier ; seule la taille
+des navires garde une dispersion. Mesures écrites dans
+`data/sim/convergence_horizon_<scénario>_planifie.json`.
+
 Usage : python scripts/convergence_horizon.py [--reps 20] [--scenario baseline]
+        python scripts/convergence_horizon.py --scenario baseline --arrivees planifie
+        python scripts/convergence_horizon.py --arrivees planifie --tailles-constantes
+          (même condition, tailles de navires sans dispersion : isole le calendrier)
         python scripts/convergence_horizon.py --scenario phase2_endogene --lots-annees 500
         python scripts/convergence_horizon.py --scenario baseline --depuis-json
 """
@@ -107,15 +117,21 @@ ISSUES = {
 }
 
 
-def configuration(scenario: str, initial: bool = True) -> SimConfig:
+def configuration(scenario: str, initial: bool = True,
+                  processus: str = "renouvellement",
+                  tailles_constantes: bool = False) -> SimConfig:
     """Le scénario, avec ou sans stock initial ; à arrivées de Poisson s'il est exogène.
 
     En politique endogène, la dispersion des arrivées est sans effet : on ne la touche pas,
-    pour que la configuration affichée soit celle qui tourne.
+    pour que la configuration affichée soit celle qui tourne. `processus` choisit, en
+    exogène, entre le renouvellement (Poisson) et les arrivées planifiées avec gigue.
     """
     config = SimConfig.from_scenario(load_scenario(scenario))
     if config.politique_approvisionnement == "exogene":
-        config = dataclasses.replace(config, dispersion_arrivees=DISPERSION)
+        config = dataclasses.replace(config, dispersion_arrivees=DISPERSION,
+                                     processus_arrivees_exogenes=processus)
+    if tailles_constantes:
+        config = dataclasses.replace(config, cv_taille_navire=0.0)
     if not initial:
         config = dataclasses.replace(
             config, stock_initial_stockyard_t=0.0, stock_initial_usine_t=0.0
@@ -528,14 +544,24 @@ def print_rapport(config, lignes, ajustement, parts, issue, ajustement_sans=None
         print(f"  **β converge : {'OUI' if convergence['converge'] else 'NON'}**")
 
 
-def chemin_json(scenario: str) -> Path:
-    return DOSSIER_JSON / f"convergence_horizon_{scenario}.json"
+def suffixe(processus: str, tailles_constantes: bool = False) -> str:
+    texte = "" if processus == "renouvellement" else f"_{processus}"
+    return texte + ("_tailles_constantes" if tailles_constantes else "")
 
 
-def mesurer(scenario: str, reps: int, seed: int, horizons, lots_annees: int = 0) -> dict:
+def chemin_json(scenario: str, processus: str = "renouvellement",
+                tailles_constantes: bool = False) -> Path:
+    return DOSSIER_JSON / (f"convergence_horizon_{scenario}"
+                           f"{suffixe(processus, tailles_constantes)}.json")
+
+
+def mesurer(scenario: str, reps: int, seed: int, horizons, lots_annees: int = 0,
+            processus: str = "renouvellement", tailles_constantes: bool = False) -> dict:
     """Les mesures brutes, sérialisables : tout ce que l'analyse relit, rien de dérivé."""
-    avec_config = configuration(scenario, initial=True)
-    sans_config = configuration(scenario, initial=False)
+    avec_config = configuration(scenario, initial=True, processus=processus,
+                                tailles_constantes=tailles_constantes)
+    sans_config = configuration(scenario, initial=False, processus=processus,
+                                tailles_constantes=tailles_constantes)
     seeds = graines(reps, seed)
     resultats = resultats_par_horizon(avec_config, horizons, seeds)
     sans = deficits(sans_config, resultats_par_horizon(sans_config, horizons, seeds))
@@ -546,6 +572,9 @@ def mesurer(scenario: str, reps: int, seed: int, horizons, lots_annees: int = 0)
     return {
         "scenario": scenario, "reps": reps, "seed": seed, "horizons": list(horizons),
         "politique": avec_config.politique_approvisionnement,
+        "processus": avec_config.processus_arrivees_exogenes,
+        "gigue_h": avec_config.gigue_arrivees_h,
+        "tailles_constantes": tailles_constantes,
         "cible_an_t": cible_t(avec_config, 1.0),
         "deficits_avec_t": {str(h): v for h, v in deficits(avec_config, resultats).items()},
         "deficits_sans_t": {str(h): v for h, v in sans.items()},
@@ -561,7 +590,9 @@ def _par_horizon(brut: dict, cle: str) -> dict[int, list[float]]:
 
 def analyser(brut: dict) -> dict:
     """Tout le rapport, depuis les mesures brutes. Refuse une configuration qui a changé."""
-    avec_config = configuration(brut["scenario"], initial=True)
+    avec_config = configuration(brut["scenario"], initial=True,
+                                processus=brut.get("processus", "renouvellement"),
+                                tailles_constantes=brut.get("tailles_constantes", False))
     if not math.isclose(cible_t(avec_config, 1.0), brut["cible_an_t"], rel_tol=1e-12):
         raise ValueError("la configuration a changé depuis la mesure : relancer le calcul")
     avec = _par_horizon(brut, "deficits_avec_t")
@@ -594,19 +625,25 @@ def main(argv=None) -> int:
     parser.add_argument("--horizons", type=int, nargs="+", default=list(HORIZONS))
     parser.add_argument("--lots-annees", type=int, default=0,
                         help="longueur de la réplication des moyennes par lots ; 0 = pas de lots")
+    parser.add_argument("--arrivees", choices=("renouvellement", "planifie"),
+                        default="renouvellement",
+                        help="processus des arrivées exogènes (sans effet en endogène)")
+    parser.add_argument("--tailles-constantes", action="store_true",
+                        help="tailles de navires sans dispersion (cv_taille_navire = 0)")
     parser.add_argument("--figure", type=Path, default=None)
     parser.add_argument("--json", type=Path, default=None)
     parser.add_argument("--depuis-json", action="store_true",
                         help="relit les mesures d'un calcul précédent, sans simuler")
     args = parser.parse_args(argv)
 
-    chemin = args.json or chemin_json(args.scenario)
+    chemin = args.json or chemin_json(args.scenario, args.arrivees, args.tailles_constantes)
     if args.depuis_json:
         brut = json.loads(chemin.read_text(encoding="utf-8"))
     else:
         print(f"scénario {args.scenario}, {args.reps} réplications, "
               f"horizons {args.horizons} ans", flush=True)
-        brut = mesurer(args.scenario, args.reps, args.seed, args.horizons, args.lots_annees)
+        brut = mesurer(args.scenario, args.reps, args.seed, args.horizons, args.lots_annees,
+                       processus=args.arrivees, tailles_constantes=args.tailles_constantes)
         chemin.parent.mkdir(parents=True, exist_ok=True)
         chemin.write_text(json.dumps(brut), encoding="utf-8")
         print(f"mesures écrites : {chemin}")
@@ -617,9 +654,10 @@ def main(argv=None) -> int:
                   differences=a["differences"], lots=a["lots"], accord=a["accord"],
                   convergence=a["convergence"])
 
-    figure = args.figure or (DEFAULT_FIGURE if brut["scenario"] == DEFAULT_SCENARIO
-                             else DEFAULT_FIGURE.with_name(
-                                 f"convergence_horizon_{brut['scenario']}.png"))
+    fin = suffixe(brut.get("processus", "renouvellement"), brut.get("tailles_constantes", False))
+    figure = args.figure or (
+        DEFAULT_FIGURE if brut["scenario"] == DEFAULT_SCENARIO and not fin
+        else DEFAULT_FIGURE.with_name(f"convergence_horizon_{brut['scenario']}{fin}.png"))
     sortie = write_figure(a["lignes"], a["ajustement"], brut["scenario"], brut["reps"], figure,
                           politique=brut["politique"],
                           beta_limite=a["lots"]["beta"] if a["lots"] else None)

@@ -3,7 +3,8 @@
 Une ligne par chiffre destiné à l'article *Computers & Industrial Engineering* et au papier
 de conférence (`paper/`). Figé à l'étiquette git **`v0.2-resultats`** (2026-11-22), qui
 étend `v0.1-resultats` (2026-11-06) des lignes M2b, M2c, M3b et de la rubrique 6, et
-remplace M5 par un recalcul ;
+remplace M5 par un recalcul ; l'étape 10 (2026-12-12, commits postérieurs à `v0.2-resultats`)
+ajoute M2d, M2e et H11 ;
 commandes et durées dans [`REPRODUIRE.md`](../REPRODUIRE.md). Détail, figures et discussion
 dans le README.
 
@@ -56,6 +57,8 @@ donc en borne haute. Les deux capacités de stockage sont `inconnu` (H4-H5).
 | M2 | Exposant du déficit cumulé, approvisionnement exogène, **avec** le stock initial nominal | 0,578 | [0,434 ; 0,718] bootstrap | `convergence_horizon.py` | v0.2 (9802faf) | 20260924 | 20 | exo. | calculé | **recalculé** : identique ; marche sans dérive, aucun β stationnaire ; le stock initial raidit la pente apparente |
 | M2b | Exposant du déficit cumulé, approvisionnement exogène, **à stock initial nul** | 0,492 | [0,367 ; 0,599] bootstrap | `convergence_horizon.py` | v0.2 (9802faf) | 20260924 | 20 | exo. | calculé | **recalculé** : identique au README ; l'exposant qui décrit la marche elle-même |
 | M2c | β exogène selon l'horizon (1 / 2 / 4 / 8 / 16 / 32 / 50 ans) | 0,858 / 0,888 / 0,919 / 0,944 / 0,958 / 0,967 / 0,971 | ± 0,060 / 0,043 / 0,026 / 0,018 / 0,013 / 0,010 / 0,012 | `convergence_horizon.py` | v0.2 (9802faf) | 20260924 | 20, une trajectoire par réplication lue à tous les horizons | exo. | calculé | **recalculé** : identique ; croît sans palier ; Poisson, stock initial nominal |
+| M2d | Condition limite : arrivées exogènes **planifiées** (créneau n × intervalle moyen, retard uniforme ± 3 j), tailles de navires dispersées (cv 0,02) — β selon l'horizon (1 / 2 / 4 / 8 / 16 / 32 / 50 ans) | 1,0000 / 1,0000 / 0,9998 / 0,9996 / 0,9996 / 0,9996 / 0,9997 ; perte 0,03-0,04 % | ± 0,0000 / 0,0000 / 0,0002 / 0,0002 / 0,0002 / 0,0002 / 0,0002 | `convergence_horizon.py --arrivees planifie --lots-annees 400` | étape 10 | 20260924 | 20, une trajectoire lue à tous les horizons ; 400 ans par lots | exo. | calculé | **l'hypothèse « β converge vers une limite < 1, exposant ≈ 1 » n'est pas confirmée** : plateau sans différence significative au-delà de 8 ans et exposant hors transitoire 0,942 [0,633 ; 1,305], mais lots sur 400 ans 0,9999 ± 0,0001 en désaccord avec les réplications à 50 ans (+0,0003 ± 0,0002 ; lots autocorrélés, 0,28) ; à stock initial nul l'exposant vaut 0,080 [0,054 ; 0,103] ; l'ajustement sur tous les horizons n'a pas de sens (déficit nul à 1 et 2 ans) |
+| M2e | Même condition limite, **tailles constantes** (cv 0) | aucune rupture : β = 1,0000 à tous les horizons et sur 400 ans par lots ; exposant à stock initial nul 0,019 [0,016 ; 0,023] | — | `convergence_horizon.py --arrivees planifie --tailles-constantes --lots-annees 400` | étape 10 | 20260924 | 20 ; 400 ans par lots | exo. | calculé | les pertes de M2d viennent de la marche aléatoire des tailles, pas de la gigue ; déficit borné (démarrage seul) : β → 1, aucun régime stationnaire avec β < 1 |
 | M3 | β∞ approvisionnement, baseline endogène | 0,9867 | ± 0,0012 | `convergence_horizon.py` | v0.2 (92d2fe6) | 20260924 | 400 ans par lots | C p | calculé | **recalculé** : identique ; s = 30 j fixé par hypothèse |
 | M3b | β endogène selon l'horizon (1 / 2 / 4 / 8 / 16 / 32 / 50 ans), même protocole que M2c | 0,991 / 0,988 / 0,987 / 0,988 / 0,988 / 0,987 / 0,987 | ± 0,005 / 0,005 / 0,003 / 0,002 / 0,002 / 0,001 / 0,001 | `convergence_horizon.py` | v0.2 | 20260924 | 20, une trajectoire par réplication lue à tous les horizons | C p | calculé | aucune différence appariée significative au-delà de 8 ans ; accord avec les lots à 50 ans ; exposant hors transitoire (T ≥ 8 ans) 1,048 [0,952 ; 1,134] |
 | M4 | β∞ approvisionnement, phase 2 endogène | 0,9912 | ± 0,0008 | `convergence_horizon.py` | 92d2fe6 | 20260924 | 400 ans par lots | C p | calculé | l'ordre phase 2 > baseline tient aux dépassements (M5) |
@@ -109,6 +112,7 @@ en régime stationnaire ; la plage est [q05 ; q95] des 500 tirages, valeur = mé
 | H8 | Prix des pellets | 140 USD/t | [100 ; 180] | aucune locale | fixé par hypothèse (`estimé`) |
 | H9 | Taux de portage | 0,10 /an | [0,06 ; 0,15] | aucune locale | fixé par hypothèse (`estimé`) |
 | H10 | Durée moyenne d'un arrêt discret du four | 7 j | [2 ; 30] | aucune ; 2 j écarté par V4 | fixé par hypothèse (`estimé`) |
+| H11 | Gigue des arrivées planifiées (condition limite M2d, M2e) | ± 3 j | [0 ; 8] j | aucune ; valeur de travail de l'expérience | fixé par hypothèse (`estimé`) |
 
 ## 6. Paramètres de méthode (pas des résultats)
 
