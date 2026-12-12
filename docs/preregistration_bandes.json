@@ -1,0 +1,120 @@
+{
+ "scenario": "baseline_endogene",
+ "tirages": 200,
+ "seed": 20260924,
+ "annees_mesurees": 8.0,
+ "debut_au_plus_tot": "2026-12-15T00:00:00+00:00",
+ "date_limite_reprise": "2027-03-15T00:00:00+00:00",
+ "duree_fenetre_j": 182,
+ "delai_observation_j": 30,
+ "quantiles_de_la_regle": [
+  0.008333333333333333,
+  0.9916666666666667
+ ],
+ "variantes": {
+  "continu/permis": {
+   "N": {
+    "fenetres": 3000,
+    "borne_basse": 8.0,
+    "borne_haute": 11.0,
+    "q05": 9.0,
+    "mediane": 10.0,
+    "q95": 11.0
+   },
+   "W": {
+    "fenetres": 3000,
+    "borne_basse": 0.0,
+    "borne_haute": 33.842433861374445,
+    "q05": 0.0,
+    "mediane": 4.154623681805404,
+    "q95": 24.320929002280632
+   },
+   "CA2": {
+    "fenetres": 3000,
+    "borne_basse": 0.033657384796768386,
+    "borne_haute": 0.8910511607673134,
+    "q05": 0.06159933035675042,
+    "mediane": 0.2820482900905116,
+    "q95": 0.6864619530449847
+   }
+  },
+  "continu/interdits": {
+   "N": {
+    "fenetres": 3000,
+    "borne_basse": 7.0,
+    "borne_haute": 11.0,
+    "q05": 8.0,
+    "mediane": 10.0,
+    "q95": 11.0
+   },
+   "W": {
+    "fenetres": 3000,
+    "borne_basse": 0.0,
+    "borne_haute": 54.47129578131884,
+    "q05": 0.0,
+    "mediane": 10.441080744490318,
+    "q95": 40.33171123470205
+   },
+   "CA2": {
+    "fenetres": 3000,
+    "borne_basse": 0.033026269507708234,
+    "borne_haute": 1.366712267066996,
+    "q05": 0.061160426980597565,
+    "mediane": 0.32718837334574424,
+    "q95": 0.949632271040105
+   }
+  },
+  "discret/permis": {
+   "N": {
+    "fenetres": 3000,
+    "borne_basse": 4.0,
+    "borne_haute": 12.0,
+    "q05": 7.0,
+    "mediane": 10.0,
+    "q95": 12.0
+   },
+   "W": {
+    "fenetres": 2998,
+    "borne_basse": 0.0,
+    "borne_haute": 34.96450820285502,
+    "q05": 0.0,
+    "mediane": 5.896796547674764,
+    "q95": 25.63322282930383
+   },
+   "CA2": {
+    "fenetres": 2986,
+    "borne_basse": 0.05121907777042332,
+    "borne_haute": 1.6045474951264873,
+    "q05": 0.09707389579129126,
+    "mediane": 0.36526616923387917,
+    "q95": 0.9181943375123673
+   }
+  },
+  "discret/interdits": {
+   "N": {
+    "fenetres": 3000,
+    "borne_basse": 4.0,
+    "borne_haute": 12.0,
+    "q05": 6.0,
+    "mediane": 10.0,
+    "q95": 12.0
+   },
+   "W": {
+    "fenetres": 2999,
+    "borne_basse": 0.0,
+    "borne_haute": 56.45936203438792,
+    "q05": 0.0,
+    "mediane": 12.927640335466094,
+    "q95": 42.72534165345718
+   },
+   "CA2": {
+    "fenetres": 2986,
+    "borne_basse": 0.0509331211509567,
+    "borne_haute": 1.7537778139466285,
+    "q05": 0.1012084506701673,
+    "mediane": 0.4421470533823076,
+    "q95": 1.2007784845499851
+   }
+  }
+ }
+}
