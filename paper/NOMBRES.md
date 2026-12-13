@@ -17,6 +17,8 @@ c'est précisé).
 | Nombre | Source | Statut |
 | --- | --- | --- |
 | « more than fivefold » (surestarie selon la loi d'arrivée ajustée) | rodrigues2016, commentaire de `paper/refs.bib` : rapport de 1 à 5,7 | écrit en toutes lettres ; chiffre de la littérature, pas un résultat du projet |
+| revue ciblée : 15 modèles ; 7 R, 3 P, 5 S dont 2 en variante ; « about one year in 6 of 8 cases » ; aucune vérification de régime stationnaire ; « about 3000 h » ; 4 dans la configuration ; 6 sur résumé ou extrait | L1 ; `docs/revue_ciblee.md`, sections 3, 4 et 7 | ✅ ; décomptes d'un codage à un seul lecteur |
+| Tableau I (revue) : codes R/P/S, calage, horizons (1 y, 13 mo, 3 runs, 1 run, 50-y life), boucle, exposition | `docs/revue_ciblee.md`, section 3 (colonnes condensées) | ✅ ; « 2020 » (rapport ERIA, note du tableau) est une date |
 
 ## Résumé (abstract)
 
@@ -27,10 +29,13 @@ c'est précisé).
 | storage × 12, < 0.002 % | M1 | ✅ |
 | 0.9867 ± 0.0012 ; 0.9912 ± 0.0008 | M3, M4 | ✅ |
 | « a transient of several points » (renouvellement) ; « negligible » (planifiées) | M2c ; M2d | ✅ (ordres de grandeur, sans nombre) |
+| revue : 15 modèles, 7 processus aléatoires, « about one year in 6 of 8 cases », 4 dans la configuration | L1 | ✅ |
 
 ## 1. Introduction
 
-Aucun nombre.
+| Nombre | Ligne | Statut |
+| --- | --- | --- |
+| « 15 published models », « in 4 of them » | L1 | ✅ |
 
 ## 2. Reconstructing vessel calls
 
@@ -77,7 +82,7 @@ Aucun nombre.
 | continuous : 8 seeds × 100 years, median 0.067–0.089 vs 0.83, P(I ≥ 0.45) = 0 | V2 | ✅ |
 | within-year CV² 0.174 vs [0.006; 0.032] | V3 | ✅ |
 | 2023–2025 : 118 of 126, 4 seeds × 60 years, 2-day outages rejected | V4, H10 | ✅ |
-| simulated 5–95 % band (texte, tableau I, légende de la Fig. 3) | P3 | ✅ |
+| simulated 5–95 % band (texte, tableau II, légende de la Fig. 3) | P3 | ✅ |
 | 2022–2025 : 15 of 126, all at 30 days | V6 | ✅ |
 | prospective test : 182-day window, three statistics, global risk 5 %, bands of all four variants | P6 | ✅ |
 | rule refutes 1.6 to 2.8 % (model true), 64 to 66 % (exogenous Poisson) ; does not discriminate the four variants | V7 | ✅ |

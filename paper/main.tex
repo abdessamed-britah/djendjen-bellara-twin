@@ -34,8 +34,10 @@ TODO: e-mail}}
 \maketitle
 
 \begin{abstract}
-Simulation models of port-to-plant supply corridors often drive vessel arrivals by an
-exogenous process whose mean rate is calibrated on plant demand. Prior work warns against
+In a targeted review of 15 published simulation models of vessel-supplied stocks, 7 generate
+arrivals by a fitted random process, the stated horizon is about one year in 6 of 8 cases,
+none reports a check that a steady state exists, and 4 calibrate exogenous arrivals on demand
+or production in front of a finite buffer stock. Prior work warns against
 uncontrolled arrivals, whose stock range is unbounded; we apply known results on reflected
 processes to show what this does to a reported service level. Whenever supply is calibrated
 on demand and never lost, the service level tends to one and storage capacity does not enter
@@ -70,7 +72,9 @@ to a processing plant, are a standard subject for discrete-event simulation
 \cite{vanvianen2014,deswaanarons2004}. A natural modelling choice is to generate vessel
 arrivals exogenously, at a mean rate equal to plant demand divided by vessel size, with some
 dispersion around it, and then to read a service level, such as the fraction of target
-production achieved, after one or a few simulated years.
+production achieved, after one or a few simulated years; a targeted review of 15 published
+models finds exogenous arrivals calibrated on demand or production, in front of a finite
+buffer stock, in 4 of them (Section~\ref{sec:review}).
 
 Prior work already warns against uncontrolled arrivals. Van Asperen et al.\ compare Poisson,
 equidistant and stock-controlled arrivals in a chemical port; under Poisson arrivals they find
@@ -86,7 +90,8 @@ What has not been made explicit is what the failure does to a published service 
 any value it reports is a transient whose level is set by the simulated horizon.} The
 argument is elementary, but its consequences for practice are large: in such a model, the
 service level read after one year depends on the horizon at least as much as on the levers
-being compared, and storage capacity, the lever most often studied, has no effect at all.
+being compared, and storage capacity, a lever such models are used to size
+\cite{vanvianen2014,sanchez2005}, has no effect at all.
 
 We found the problem while building a digital twin of an actual corridor from public data
 only. The study is independent and not affiliated with the port or the plant operator. The
@@ -262,6 +267,66 @@ reviewed at each consumption, and a vessel is chartered when it falls below $s$.
 model has no loop: vessels come from an independent process at the demand rate (grey dotted).}
 \label{fig:structure}
 \end{figure}
+
+\subsection{Arrival processes in published models}
+\label{sec:review}
+To see whether this configuration occurs in practice, we coded 15 published simulation
+models in which vessels supply a stock or are loaded from one (Table~\ref{tab:review}). The
+review is targeted, not systematic: the models were found by queries, mostly in the Winter
+Simulation Conference archive and in open-access journals, and coded by a single reader; for
+6 of them only an abstract or an excerpt was accessible. Seven of the 15 models generate
+arrivals by a fitted random process and 3 by a schedule or a replay of past arrivals; 5 make
+arrivals depend on the stock, 2 of them only as a comparison variant. When the horizon is
+stated, it is about one year in 6 of 8 cases, and none of the texts read reports a check that
+a steady state exists; one notes an initial transient of about 3000~h without removing it
+\cite{anderson2003}. Four models combine exogenous arrivals calibrated on demand or production
+with a finite buffer stock, the configuration of the proposition
+\cite{fioroni2010,anauate2019,rodrigues2016,teucke2025}. The most recent compares fixed
+scheduled supply with stock-triggered supply over one year, without replications
+\cite{teucke2025}; that its fixed supply against random demand forms a driftless walk is our
+interpretation, not the authors'.
+
+This is not a criticism of these studies. For a fixed-horizon question, such as what will
+happen next year, a one-year horizon is legitimate, and most of these models answer other
+questions, such as vessel waiting or berth occupancy. The trap applies only when such a figure
+is read as a long-run service level, or used to size storage.
+
+\begin{table}[t]
+\caption{Arrival processes in 15 published models (targeted review, single coder)}
+\label{tab:review}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}l l l >{\raggedright\arraybackslash}p{1.45cm} l >{\raggedright\arraybackslash}p{1.75cm}@{}}
+\toprule
+Ref. & Arr. & Calibr. & Horizon & Loop & Exposure \\
+\midrule
+\cite{vanasperen2003} & R/P/S & volume & n.d. & S var. & range unbounded, noted \\
+\cite{fioroni2010} & R & plan & n.d. & no & strong \\
+\cite{anauate2019} & R & n.d. & 1 y & no & possible \\
+\cite{rodrigues2016} & R & volume & 13 mo, 3 runs & no & possible \\
+\cite{vanvianen2014} & R & volume & n.d. & no & low (dwell time) \\
+\cite{cimpeanu2015} & R & n.d. & 1 y & no & none (no stock) \\
+\cite{dundovic2009} & P & plan & 1 y & no & low (bounded delay) \\
+\cite{teucke2025} & P/S & demand & 1 y, 1 run & S var. & strong$^{*}$ \\
+\cite{kawakami2021} & R & history & n.d. & no & low \\
+\cite{seong2011} & S & plan & n.d. & planned & low \\
+\cite{anderson2003} & S & --- & transient kept & yes & initial transient \\
+\cite{tikasz2015} & P & demand & n.d. & no & n.d. \\
+\cite{sanchez2005} & n.d. & demand & 50-y life & n.d. & to be read \\
+\cite{kumano2024} & n.d. & n.d. & n.d. & n.d. & n.d. \\
+ERIA$^{\dagger}$ & S & --- & 1 y & yes & low \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{\columnwidth}{\scriptsize Arr.: R fitted random process, P schedule or replay, S driven
+by the stock. Calibr.: what the arrival rate is set on. Loop: feedback from stock to arrivals
+(S var.: only in a comparison variant). Exposure: whether a long-run reading under
+demand-calibrated exogenous arrivals is at stake. n.d.: not found in the text read, not absent
+from the paper. $^{*}$Our interpretation, not the authors'. $^{\dagger}$Grey literature
+(2020 report). Coding and sources: \texttt{docs/revue\_ciblee.md} in the repository.}
+\end{table}
 
 % =========================================================================================
 \section{The corrective model}

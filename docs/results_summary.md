@@ -129,6 +129,14 @@ Des choix de méthode que le papier cite : relevés dans le code ou recalculés,
 | P5 | Taille de commande de la politique (s, Q) | Q = 1 navire ; commandes répétées tant que la position reste sous s | boucle de commande, `corridor.sim.model` (`while self.position_de_stock() … < seuil`) | relu dans le code | v0.2 |
 | P6 | Règle du pré-enregistrement | fenêtre de 182 j, délai d'observation 30 j ; trois statistiques (N, W, CA2) ; risque global 5 % réparti par Bonferroni ; réfuté seulement si une statistique sort des bandes des quatre variantes ; non concluant sous 80 % de couverture ou au-delà d'un trou de 72 h | `DUREE_FENETRE_J`, `DELAI_OBSERVATION_J`, `ALPHA_GLOBAL`, `COUVERTURE_MIN`, `TROU_MAX_H`, `scripts/preenregistrement.py` | relu dans le code figé (`prereg-v1`) | prereg-v1 |
 
+## 7. Littérature (pas des résultats du projet)
+
+Constats d'une revue de la littérature : décomptes sur un codage, pas des sorties de script.
+
+| ID | Objet | Valeur | Source | Vérification | Commit |
+| --- | --- | --- | --- | --- | --- |
+| L1 | Revue **ciblée, non systématique** des modèles publiés où des navires approvisionnent un stock (ou y chargent) : processus d'arrivée, calage, horizon, boucle stock → arrivées | 15 modèles ; arrivées R (processus aléatoire ajusté) 7, P (calendrier ou rejeu) 3, S (pilotées par le stock) 5 dont 2 en variante ; horizon d'environ un an dans 6 des 8 cas où il est déclaré ; 0 vérification de régime stationnaire rapportée ; 1 transitoire initial d'environ 3 000 h non retiré (n° 11) ; 4 modèles dans la configuration de la proposition (n° 2, 3, 4, 8) ; 6 classés sur résumé ou extrait | [`docs/revue_ciblee.md`](revue_ciblee.md), sections 3 et 4 | recherche du 2026-12-13, un seul codeur | — |
+
 ## Ce que ce tableau ne contient pas
 
 Les résultats antérieurs à l'étape 0 qui dépendent de l'axe τ (frontière de service, H4,
