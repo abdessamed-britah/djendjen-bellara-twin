@@ -22,14 +22,18 @@ c'est précisé).
 
 ## Résumé (abstract)
 
+Texte du porteur du projet (étape 13), repris mot pour mot ; chaque nombre vérifié le 2026-12-14.
+
 | Nombre dans le papier | Ligne | Statut |
 | --- | --- | --- |
-| exponent 0.492 [0.367; 0.599], « once the initial stock is removed » | M2b | ✅ |
-| service level 0.858 at one year → 0.971 at fifty years | M2c | ✅ |
-| storage × 12, < 0.002 % | M1 | ✅ |
-| 0.9867 ± 0.0012 ; 0.9912 ± 0.0008 | M3, M4 | ✅ |
-| « a transient of several points » (renouvellement) ; « negligible » (planifiées) | M2c ; M2d | ✅ (ordres de grandeur, sans nombre) |
-| revue : 15 modèles, 7 processus aléatoires, « about one year in 6 of 8 cases », aucune vérification « of the texts read », « 6 were accessible only as an abstract or an excerpt », 4 dans la configuration | L1 | ✅ |
+| « a year or so », « a one-year value » | M2c (β à 1 an) ; L1 (horizon d'environ un an) | ✅ (ordre de grandeur) |
+| « 15 published models, 4 combine such arrivals with a finite buffer stock », aucune vérification « of the texts we could read » | L1 | ✅ |
+| « a transient of several points » (renouvellement) ; « fast » (planifiées) | M2c ; M2d | ✅ (ordres de grandeur, sans nombre) |
+| « only in the second case does storage become a lever » (offre perdue) | M2g ; M1 (stockage sans effet, navires en attente) et M13 (stockage sans effet sur β, endogène) | ✅ |
+| exponent 0.492 [0.367; 0.599] | M2b (à stock initial nul ; le résumé ne le dit plus, le corps du texte oui) | ✅ |
+| service level 0.858 at one year → 0.971 at fifty | M2c | ✅ |
+| « twelvefold storage increase », < 0.002 % | M1 | ✅ |
+| (s, Q) restores a stationary service level | M3, M4 | ✅ (sans nombre) |
 
 ## 1. Introduction
 
@@ -67,6 +71,9 @@ c'est précisé).
 | losses 0.03–0.04 %, no significant paired difference beyond 8 years | M2d | ✅ |
 | batch means over 400 years 0.9999 ± 0.0001, above the 50-year replications | M2d | ✅ |
 | constant sizes : no stock-out at any horizon | M2e | ✅ |
+| cas (d), offre perdue : same 20 replications, no significant paired difference beyond 8 years, batch means over 400 years β∞ = 0.8247 ± 0.0118, agreement with the 50-year replications, exponent 1.028 [0.976; 1.084] | M2f | ✅ |
+| capacities × 0.5 / 1 / 2 / 4 → β = 0.623 / 0.828 / 0.915 / 0.960 ; 16 years after a 4-year warm-up ; all differences significant ; slope −1.07 (−1 predicted) ; waiting vessels 0.9737 to 0.9759 | M2g ; P4 (protocole) | ✅ |
+| proposition (d) : taux de perte σ²/(2K), 1 − β∞ en 1/K | — | notation (résultat connu, harrison1985), pas un nombre du projet |
 | Fig. 1 : same 20 paired replications per model, 95 % intervals, 400-year run | M2c, M3b (Rép.), M3 (400 ans par lots), en-tête (IC 95 %) | ✅ ; la figure trace les sept valeurs de M2c et de M3b et la bande de M3, lues dans `data/sim/convergence_horizon_baseline.json` et `…_baseline_endogene.json` ; courbe grise (arrivées planifiées) : M2d, lue dans `…_baseline_planifie.json` |
 
 ## 4. The corrective model

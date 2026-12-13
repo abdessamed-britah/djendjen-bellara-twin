@@ -71,3 +71,25 @@ def test_mesurer_puis_analyser_sur_un_petit_plan(op, monkeypatch):
     assert analyse["r4"]["verdict"] in ("bilan conforme", "bilan non conforme")
     assert all(math.isfinite(ligne["beta"].mean)
                for ligne in analyse["modes"]["attente"]["lignes"])
+
+
+def _analyse_factice(op):
+    lignes = [{"facteur": f, "beta": estimate([1 - 0.04 / f + e for e in (-0.001, 0.001)])}
+              for f in (0.5, 1.0, 2.0, 4.0)]
+    return {"modes": {"deroutement": {"lignes": lignes},
+                      "attente": {"lignes": [{"facteur": f, "beta": estimate([0.97, 0.98])}
+                                             for f in (0.5, 1.0, 2.0, 4.0)]}}}
+
+
+def test_donnees_figure(op):
+    donnees = op.donnees_figure(_analyse_factice(op))
+    assert [p[0] for p in donnees["deroutement"]] == [0.5, 1.0, 2.0, 4.0]
+    assert donnees["deroutement"][1][3] == pytest.approx(0.04)
+    assert donnees["attente"][0][1] == pytest.approx(0.975)
+
+
+@pytest.mark.slow
+def test_la_figure_sort_en_deux_langues(op, tmp_path):
+    chemins = op.write_figure(_analyse_factice(op), reps=2, path=tmp_path / "op.png")
+    assert [c.name for c in chemins] == ["op.png", "op_en.png"]
+    assert all(c.stat().st_size > 0 for c in chemins)

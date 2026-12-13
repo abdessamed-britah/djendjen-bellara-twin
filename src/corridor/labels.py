@@ -144,6 +144,25 @@ LIBELLES: dict[str, dict[str, str]] = {
               "({periode}, 12-quarter windows)\nBands: simulated 5%-95%, baseline_endogene, "
               "overtaking allowed. Compatible = observed value inside the band.",
     },
+    # offre perdue (étape 12)
+    "parc_attente": {"fr": "navires en attente (aucune offre perdue)",
+                     "en": "vessels wait (no supply lost)"},
+    "parc_deroutement": {"fr": "navires déroutés si le parc est plein",
+                         "en": "vessels diverted when storage is full"},
+    "facteur_capacite": {"fr": "capacités de stockage × f", "en": "storage capacities × f"},
+    "perte_1_moins_beta": {"fr": "perte 1 − β", "en": "loss 1 − β"},
+    "pente_moins_un": {"fr": "pente −1 (réflexion aux deux bornes)",
+                       "en": "slope −1 (two-sided reflection)"},
+    "titre_offre_perdue": {
+        "fr": "Offre perdue : la capacité de stockage redevient un levier",
+        "en": "Lost supply: storage capacity becomes a lever again",
+    },
+    "sous_titre_offre_perdue": {
+        "fr": "baseline exogène de Poisson, 16 ans après 4 d'échauffement, {reps} réplications "
+              "appariées, IC 95 %",
+        "en": "exogenous Poisson baseline, 16 years after a 4-year warm-up, {reps} paired "
+              "replications, 95% CI",
+    },
 }
 
 

@@ -29,6 +29,12 @@ import sys
 from itertools import pairwise
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+from corridor.labels import LANGUES, chemin_langue, libelle
 from corridor.sim.config import SimConfig
 from corridor.sim.run import (
     ECHAUFFEMENT_STATIONNAIRE_ANS,
@@ -57,6 +63,8 @@ MODES = ("attente", "deroutement")
 REPS = 20
 SEED = 20260924
 DEFAULT_JSON = Path("data/sim/offre_perdue.json")
+DEFAULT_FIGURE = Path("docs/offre_perdue.png")
+COULEURS = {"attente": "tab:gray", "deroutement": "tab:red"}
 CHAMPS = ("dri_production_t", "pellets_consumed_t", "pellets_diverted_t", "pellets_ordered_t",
           "vessels_diverted", "vessels_arrived", "dri_stop_hours", "initial_stock_t",
           "stockyard_final_t", "plant_stock_final_t", "pellets_in_transit_t",
@@ -181,6 +189,51 @@ def analyser(brut: dict) -> dict:
     return sortie
 
 
+def donnees_figure(analyse: dict) -> dict:
+    """{mode: [(f, β, demi-largeur de β, 1 − β)]}, dans l'ordre des facteurs."""
+    return {mode: [(ligne["facteur"], ligne["beta"].mean, ligne["beta"].half_width,
+                    1 - ligne["beta"].mean) for ligne in m["lignes"]]
+            for mode, m in analyse["modes"].items()}
+
+
+def write_figure(analyse: dict, reps: int, path=DEFAULT_FIGURE) -> list[Path]:
+    """β contre f (gauche) et 1 − β contre f en log-log (droite), une figure par langue."""
+    donnees = donnees_figure(analyse)
+    chemins = []
+    for langue in LANGUES:
+        figure, (ax_b, ax_p) = plt.subplots(1, 2, figsize=(11, 4.6), constrained_layout=True)
+        for mode, points in donnees.items():
+            nom = libelle(f"parc_{mode}", langue)
+            f = [p[0] for p in points]
+            ax_b.errorbar(f, [p[1] for p in points], yerr=[p[2] for p in points], fmt="o-",
+                          capsize=3, color=COULEURS[mode], label=nom)
+            if all(p[3] > 0 for p in points):
+                ax_p.plot(f, [p[3] for p in points], "o-", color=COULEURS[mode], label=nom)
+        reference = donnees.get("deroutement")
+        if reference and reference[0][3] > 0:
+            f0, perte0 = reference[0][0], reference[0][3]
+            fs = [p[0] for p in reference]
+            ax_p.plot(fs, [perte0 * f0 / x for x in fs], ":", color="black",
+                      label=libelle("pente_moins_un", langue))
+        ax_b.set_ylabel(libelle("beta_service", langue))
+        ax_p.set_ylabel(libelle("perte_1_moins_beta", langue))
+        ax_p.set_yscale("log")
+        for ax in (ax_b, ax_p):
+            ax.set_xscale("log", base=2)
+            ax.set_xlabel(libelle("facteur_capacite", langue))
+            ax.grid(True, color="0.9")
+            ax.legend(fontsize=8)
+        figure.suptitle(f"{libelle('titre_offre_perdue', langue)}\n"
+                        f"{libelle('sous_titre_offre_perdue', langue).format(reps=reps)}",
+                        fontsize=10)
+        chemin = chemin_langue(path, langue)
+        chemin.parent.mkdir(parents=True, exist_ok=True)
+        figure.savefig(chemin, dpi=150)
+        plt.close(figure)
+        chemins.append(chemin)
+    return chemins
+
+
 def regles_convergence(chemin: Path) -> dict | None:
     """R1 à R3, relues dans les mesures de convergence_horizon.py ; None si absentes."""
     if not chemin.exists():
@@ -270,7 +323,10 @@ def main(argv=None) -> int:
         args.json.write_text(json.dumps(brut), encoding="utf-8")
         print(f"mesures écrites : {args.json}")
     convergence = regles_convergence(ch.chemin_json(SCENARIO, parc_plein="deroutement"))
-    afficher(analyser(brut), convergence)
+    analyse = analyser(brut)
+    afficher(analyse, convergence)
+    for chemin in write_figure(analyse, brut["reps"]):
+        print(f"figure écrite : {chemin}")
     return 0
 
 
