@@ -26,6 +26,7 @@ c'est précisé).
 | service level 0.858 at one year → 0.971 at fifty years | M2c | ✅ |
 | storage × 12, < 0.002 % | M1 | ✅ |
 | 0.9867 ± 0.0012 ; 0.9912 ± 0.0008 | M3, M4 | ✅ |
+| « a transient of several points » (renouvellement) ; « negligible » (planifiées) | M2c ; M2d | ✅ (ordres de grandeur, sans nombre) |
 
 ## 1. Introduction
 
@@ -57,7 +58,11 @@ Aucun nombre.
 | p = 0.492 [0.367; 0.599] **with zero** initial stock | M2b | ✅ |
 | 0.858 at one year, 0.971 at fifty years | M2c | ✅ |
 | capacities × 12, < 0.002 %, horizons 1, 4, 12 years | M1 | ✅ |
-| Fig. 1 : same 20 paired replications per model, 95 % intervals, 400-year run | M2c, M3b (Rép.), M3 (400 ans par lots), en-tête (IC 95 %) | ✅ ; la figure trace les sept valeurs de M2c et de M3b et la bande de M3, lues dans `data/sim/convergence_horizon_baseline.json` et `…_baseline_endogene.json` |
+| condition limite : delay uniform on ± 3 days | H11, M2d | ✅ |
+| losses 0.03–0.04 %, no significant paired difference beyond 8 years | M2d | ✅ |
+| batch means over 400 years 0.9999 ± 0.0001, above the 50-year replications | M2d | ✅ |
+| constant sizes : no stock-out at any horizon | M2e | ✅ |
+| Fig. 1 : same 20 paired replications per model, 95 % intervals, 400-year run | M2c, M3b (Rép.), M3 (400 ans par lots), en-tête (IC 95 %) | ✅ ; la figure trace les sept valeurs de M2c et de M3b et la bande de M3, lues dans `data/sim/convergence_horizon_baseline.json` et `…_baseline_endogene.json` ; courbe grise (arrivées planifiées) : M2d, lue dans `…_baseline_planifie.json` |
 
 ## 4. The corrective model
 

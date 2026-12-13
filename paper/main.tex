@@ -24,8 +24,8 @@
 
 \begin{document}
 
-\title{Demand-Matched Exogenous Arrivals Have No Steady State:\\
-Lessons from a Port--Steelworks Corridor Rebuilt from Public Data}
+\title{Service Levels That Never Settle:\\
+Demand-Calibrated Arrivals in Port-to-Plant Supply Simulation}
 
 \author{\IEEEauthorblockN{Abdessamed Britah}
 \IEEEauthorblockA{TODO: affiliation\\
@@ -36,11 +36,13 @@ TODO: e-mail}}
 \begin{abstract}
 Simulation models of port-to-plant supply corridors often drive vessel arrivals by an
 exogenous process whose mean rate is calibrated on plant demand. Prior work warns against
-uncontrolled arrivals, whose stock range is unbounded; we give the analytic form of the
-failure. The net input is a random walk without drift, lost production grows as the square
-root of the horizon, and the service level itself is a transient that tends to one: any value
-reported at a finite horizon depends on that horizon, and storage capacity does not enter
-the loss. On a corridor rebuilt from public data only, from a port of import to a
+uncontrolled arrivals, whose stock range is unbounded; we apply known results on reflected
+processes to show what this does to a reported service level. Whenever supply is calibrated
+on demand and never lost, the service level tends to one and storage capacity does not enter
+the loss. With renewal arrivals the approach is slow: lost production grows as the square root
+of the horizon, so any finite-horizon value is a transient of several points. With scheduled
+arrivals the transient is negligible, but the service level still tends to one. Only arrivals
+driven by the stock have a stationary service level below one. On a corridor rebuilt from public data only, from a port of import to a
 direct-reduction steel plant, the measured growth exponent of the cumulative deficit is
 0.492 [0.367; 0.599] once the initial stock is removed, and the service level rises from 0.858
 at one year to 0.971 at fifty years without levelling off, while multiplying storage capacity by 12 changes production by less
@@ -94,10 +96,13 @@ contributions are:
 departures treated as interval-censored, and a statement of what such a series can and
 cannot identify, complementing reconstructions from vessel-tracking data
 \cite{wu2020} (Section~\ref{sec:reconstruction});
-\item the analytic form of the failure: what is unbounded is not only the range of the
-stock; the service level itself is a transient, $\beta(T)\to 1$ with $1-\beta(T)$ decaying as
-$T^{-1/2}$, and the storage capacity does not enter the loss. The unbounded stock range is the
-visible part; the consequence for a published service level is not, and it is what makes a
+\item a diagnostic reading of known results on reflected random walks
+\cite{harrison1985,whitt2002}, in three steps: with renewal arrivals calibrated on demand, the
+service level is a transient of several points, $1-\beta(T)$ decaying as $T^{-1/2}$; with
+scheduled arrivals, the transient is negligible but $\beta(T)$ still tends to one; only
+stock-driven arrivals have a stationary service level below one. In none of the exogenous
+cases does storage capacity enter the loss. The unbounded stock range is the visible part of
+the failure; its consequence for a published service level is not, and it is what makes a
 one-year figure uninterpretable (Section~\ref{sec:trap});
 \item a practical diagnostic, plotting $\beta$ against the simulated horizon before reading
 it, and a remedy that is an instance of the stock-controlled arrivals of van Asperen et
@@ -165,43 +170,52 @@ arrivals are exogenous, which is precisely what Section~\ref{sec:trap} questions
 \label{sec:trap}
 
 \subsection{Statement}
-Consider a plant that consumes at rate $d$ while its feedstock inventory is positive and
-stops otherwise. Vessels of i.i.d.\ sizes $Q_i$ arrive at the epochs of a renewal process
-$N(t)$ whose mean rate is calibrated on demand, $\lambda = d/\mathbb{E}[Q]$, with
-inter-arrival squared coefficient of variation $c_a^2$ and size squared coefficient of
-variation $c_Q^2$. When the stockyard is full, a vessel keeps its cargo on board, at berth
-or at anchorage, until space frees up: no supply is ever lost. Let $S_0$ be the initial
-stock and
+Consider a plant that consumes at rate $d$ while its feedstock is available and stops
+otherwise. Let $A(t)$ be the tonnage supplied by sea up to time $t$. When the stockyard is
+full, a vessel keeps its cargo on board, at berth or at anchorage, until space frees up: no
+supply is ever lost. Assume that the berth and rail capacities exceed $d$, so that, up to the
+transit delays between quay and furnace, the plant stops only when the total stock (on board in
+port, at the port, on rail and at the plant) is exhausted. Let $S_0$ be the initial stock and
 \begin{equation}
-X(t) = S_0 + \sum_{i=1}^{N(t)} Q_i - d\,t
+X(t) = S_0 + A(t) - d\,t
 \end{equation}
-the net input. The inventory is $I(t) = X(t) + L(t)$, where the lost production
+the net input. The total stock is $I(t) = X(t) + L(t)$, where the lost production
 \begin{equation}
 L(t) = \max\Bigl(0,\; \sup_{u\le t} \bigl(-X(u)\bigr)\Bigr)
 \end{equation}
-is the one-sided regulator of $X$ at zero \cite{whitt2002}. Define the
+is the one-sided regulator of $X$ at zero \cite{harrison1985,whitt2002}. Define the
 service level over horizon $T$ as $\beta(T) = 1 - L(T)/(dT)$, the fraction of target
 production not lost for lack of feedstock.
 
-\emph{Proposition.} Under these assumptions, $L(T)/\sqrt{T}$ converges in distribution to
-$\sigma \sup_{u\le 1} B(u)$, where $B$ is a standard Brownian motion and
-$\sigma^2 = d\,\mathbb{E}[Q]\,(c_a^2 + c_Q^2)$. Hence $1-\beta(T)$ decays as $T^{-1/2}$, the
-cumulative deficit grows as $T^{1/2}$, $\beta(T)\to 1$ without reaching any limit below one,
-and the stockyard capacity does not enter $L$.
+\emph{Proposition} (known; \cite{harrison1985,whitt2002}, applied here as a diagnostic).
+\emph{(a)} If $A(t)/t\to d$ (supply calibrated on demand), then $L(T)/T\to 0$ and
+$\beta(T)\to 1$: no stationary service level below one exists, and the storage capacity does
+not enter $L$.
+\emph{(b)} If vessels of i.i.d.\ sizes $Q_i$ arrive at the epochs of a renewal process of
+rate $d/\mathbb{E}[Q]$, with squared coefficients of variation $c_a^2$ (inter-arrival times)
+and $c_Q^2$ (sizes), $c_a^2+c_Q^2>0$, then $L(T)$ is of order $\sqrt{T}$: for the total stock,
+$L(T)/\sqrt{T}$ converges in distribution to $\sigma\sup_{u\le 1}B(u)$, where $B$ is a standard
+Brownian motion and $\sigma^2 = d\,\mathbb{E}[Q]\,(c_a^2 + c_Q^2)$; the transit delays add a
+term of the same order. Hence $1-\beta(T)$ decays as $T^{-1/2}$.
+\emph{(c)} If $A(t)-dt$ stays bounded (a fixed schedule, bounded delays, constant sizes), $L(T)$
+is bounded and $1-\beta(T) = O(1/T)$.
 
-\emph{Sketch.} The drift of $X$ is zero by calibration. By the functional central limit
-theorem for renewal-reward processes \cite{whitt2002}, $(X(Tu)-S_0)/\sqrt{T}$
-converges to $\sigma B(u)$. The regulator map is continuous, so $L(T)/\sqrt{T}$ converges to
-the regulator of $\sigma B$ at time one, whose law is that of $\sigma\sup_{u\le1}B(u)$
-\cite{karatzas1998}. The initial stock only shifts the barrier by a fixed
-tonnage, whose weight in $\beta(T)$ vanishes as $1/T$. Since no supply is ever lost, the
-upper bound of the inventory never acts on $X$, so the capacity cannot appear in $L$.
+\emph{Sketch.} (a) $X(u)/u\to 0$, so $\sup_{u\le T}(-X(u))/T\to 0$. (b) The drift of $X$ is
+zero by calibration; by the functional central limit theorem for renewal-reward processes
+\cite{whitt2002}, $(X(Tu)-S_0)/\sqrt{T}$ converges to $\sigma B(u)$, the regulator map is
+continuous, and the regulator of $\sigma B$ at time one has the law of $\sigma\sup_{u\le1}B(u)$
+\cite{harrison1985,karatzas1998}. (c) $X$ is bounded below. In all three cases the initial
+stock only shifts the barrier by a fixed tonnage, and since no supply is ever lost, the upper
+bound of the inventory never acts on $X$, so the capacity cannot appear in $L$.
 \hfill$\square$
 
-Three consequences follow. Any service level read at a finite horizon is a transient. The
-level read after one year mixes the corridor with the horizon. And storage capacity is
-inert unless the model loses or diverts supply when it is full, which a model that lets
-vessels wait does not.
+Scheduled arrivals with i.i.d.\ sizes lie between (b) and (c): the schedule term is bounded
+but the size term is a random walk, so $L(T)$ is still of order $\sqrt{T}$, with
+$\sigma^2 = d\,\mathbb{E}[Q]\,c_Q^2$ only, which is small when sizes vary little. Three
+consequences follow. Any service level read at a finite horizon is a transient. With renewal
+arrivals, the level read after one year mixes the corridor with the horizon. And storage
+capacity is inert unless the model loses or diverts supply when it is full, which a model that
+lets vessels wait does not.
 
 \subsection{Measurement}
 The simulated baseline, with Poisson arrivals, was replicated 20 times and each replication
@@ -217,12 +231,21 @@ storage capacities by 12 changes production by less than 0.002\% at horizons of 
 years. An earlier result of the project, in which larger storage appeared to reduce losses
 markedly, came entirely from the initial stock, which the scenarios derived from capacity.
 
+The boundary case was measured with the same protocol: one vessel scheduled every
+$\mathbb{E}[Q]/d$, each arriving with an independent delay uniform on $\pm 3$ days. Losses fall
+to 0.03--0.04\%, and $\beta$ shows no significant paired difference beyond 8 years
+(Fig.~\ref{fig:thesis}, grey); yet batch means over 400 years give $0.9999 \pm 0.0001$, above
+the 50-year replications, so the apparent plateau still creeps towards one. With constant
+vessel sizes, case (c), no stock-out occurs at any horizon.
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{\figdir/thesis.pdf}
 \caption{Service level against the simulated horizon, same corridor, same 20 paired
 replications per model, each read along one trajectory (bands: 95\% intervals). Red: exogenous
-Poisson arrivals at the demand rate; $\beta$ keeps rising with no plateau. Blue: endogenous
+Poisson arrivals at the demand rate; $\beta$ keeps rising with no plateau. Grey: exogenous
+arrivals scheduled at the demand rate with a bounded random delay; losses nearly vanish but
+$\beta$ still tends to one. Blue: endogenous
 $(s,Q)$ supply; $\beta$ stabilises, and the shaded strip is its limit $\beta_\infty$ estimated by
 batch means over a single 400-year run.}
 \label{fig:thesis}
@@ -405,8 +428,8 @@ cannot measure.
 \section{Limitations and conclusion}
 \label{sec:limits}
 
-The analytic argument assumes no supply is ever lost and a finite-variance arrival
-process. A model that diverts or rejects vessels when storage is full has an upper barrier,
+The analytic argument assumes that no supply is ever lost, that berth and rail capacities
+exceed demand, and, for the rate in $\sqrt{T}$, a finite-variance renewal arrival process. A model that diverts or rejects vessels when storage is full has an upper barrier,
 and storage then matters; so does a model with any feedback from stock to arrivals.
 
 The corridor study has several limitations. The two storage capacities are unknown and are
