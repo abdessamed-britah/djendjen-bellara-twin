@@ -79,6 +79,9 @@ Aucun nombre.
 | 2023–2025 : 118 of 126, 4 seeds × 60 years, 2-day outages rejected | V4, H10 | ✅ |
 | simulated 5–95 % band (texte, tableau I, légende de la Fig. 3) | P3 | ✅ |
 | 2022–2025 : 15 of 126, all at 30 days | V6 | ✅ |
+| prospective test : 182-day window, three statistics, global risk 5 %, bands of all four variants | P6 | ✅ |
+| rule refutes 1.6 to 2.8 % (model true), 64 to 66 % (exogenous Poisson) ; does not discriminate the four variants | V7 | ✅ |
+| descriptive check, outside the window : 4 arrivals, mean wait 74.1 h, above the bands of all four variants ; two vessels 45 minutes apart | O7 | ✅ |
 | 18, 19, 21, 21, 21 of 21 at cv 0.10, 0.25, 0.40, 0.50, 0.60 | V5 | ✅ |
 | warm-up 4 years, measured over 16 | P4 | ✅ |
 | 95 % intervals | en-tête du tableau (« IC 95 % ») | ✅ |

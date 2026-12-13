@@ -127,6 +127,7 @@ Des choix de méthode que le papier cite : relevés dans le code ou recalculés,
 | P3 | Bande de la règle de verdict de la validation | quantiles 5 % et 95 % de la distribution simulée | `QUANTILES_DU_VERDICT = (0.05, 0.95)`, `scripts/validation_arrets.py` | relu dans le code | v0.2 |
 | P4 | Protocole de régime stationnaire | 4 ans d'échauffement, 16 ans mesurés | `ECHAUFFEMENT_STATIONNAIRE_ANS`, `FENETRE_STATIONNAIRE_ANS`, `corridor.sim.run` | relu dans le code | v0.2 |
 | P5 | Taille de commande de la politique (s, Q) | Q = 1 navire ; commandes répétées tant que la position reste sous s | boucle de commande, `corridor.sim.model` (`while self.position_de_stock() … < seuil`) | relu dans le code | v0.2 |
+| P6 | Règle du pré-enregistrement | fenêtre de 182 j, délai d'observation 30 j ; trois statistiques (N, W, CA2) ; risque global 5 % réparti par Bonferroni ; réfuté seulement si une statistique sort des bandes des quatre variantes ; non concluant sous 80 % de couverture ou au-delà d'un trou de 72 h | `DUREE_FENETRE_J`, `DELAI_OBSERVATION_J`, `ALPHA_GLOBAL`, `COUVERTURE_MIN`, `TROU_MAX_H`, `scripts/preenregistrement.py` | relu dans le code figé (`prereg-v1`) | prereg-v1 |
 
 ## Ce que ce tableau ne contient pas
 
