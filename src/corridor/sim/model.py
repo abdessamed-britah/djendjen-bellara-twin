@@ -38,6 +38,11 @@ cargaison encore à bord d'un navire à quai. Les deux bilans restent séparés 
 fuite de masse dise *de quel côté du quai* elle se produit. En politique exogène, un navire
 est « engagé » à son arrivée en rade, et le bilan amont vaut quand même.
 
+**Offre perdue (étape 12, option `navires_si_parc_plein: deroutement`).** Un navire dont la
+cargaison ne tient pas dans la place libre du stockyard, cargaisons déjà au port déduites, est
+dérouté à l'arrivée : il n'attend pas, et son minerai sort du corridor. Le bilan amont devient
+engagé = déchargé + à_flot + dérouté. Par défaut (`attente`), aucun navire n'est dérouté.
+
 **Mesure des temps d'occupation.** Un navire encore à quai ou une rame encore bloquée
 à la fin de l'horizon compte pour le temps déjà passé dans cet état. Les durées sont
 donc intégrées par `TimeIntegral`, qui inclut la queue ouverte : accumuler au moment
@@ -194,6 +199,9 @@ class SimResult:
     anchorage_ship_hours: float  # navire-heures en rade, intégrées : base des surestaries
     order_deferral_h: float  # heures pendant lesquelles une commande a été reportée
     dri_breakdown_hours: float  # arrêts non planifiés (mode discret) ; 0 en mode continu
+    # étape 12 : offre perdue (simulation.navires_si_parc_plein = deroutement) ; 0 sinon
+    vessels_diverted: int  # navires déroutés à l'arrivée, cargaison perdue
+    pellets_diverted_t: float  # leur cargaison : bilan amont engagé = déchargé + à flot + ceci
 
     @property
     def annees_mesurees(self) -> float:
@@ -223,6 +231,11 @@ class _Metrics:
     anchorage_ships: TimeIntegral = field(default_factory=TimeIntegral)
     order_deferral_h: float = 0.0
     dri_breakdown_hours: float = 0.0
+    vessels_diverted: int = 0
+    pellets_diverted_t: float = 0.0
+    # cargaisons au port pas encore déchargées (en rade et à bord à quai) : la place
+    # qu'elles réservent au stockyard, lue par la règle de déroutement
+    au_port_t: float = 0.0
     pellets_ordered_t: float = 0.0
     pellets_afloat_t: float = 0.0
     orders_placed: int = 0
@@ -412,6 +425,15 @@ class _Corridor:
         heures-là comptent dans le taux d'occupation.
         """
         arrived_at = self.env.now
+        if self.config.navires_si_parc_plein == "deroutement":
+            libre = self.stockyard.capacity - self.stockyard.level - self.metrics.au_port_t
+            if size_t > libre:
+                # offre perdue : le navire ne vient pas, sa cargaison sort du corridor
+                self.metrics.vessels_diverted += 1
+                self.metrics.pellets_diverted_t += size_t
+                self.metrics.pellets_afloat_t -= size_t
+                return
+        self.metrics.au_port_t += size_t
         self.metrics.vessels_arrived += 1
         self.metrics.arrival_times_h.append(arrived_at)
         # le navire attend en rade avec sa cargaison : stock flottant, pas encore au port
@@ -439,6 +461,7 @@ class _Corridor:
                 self.metrics.berth_blocked.change(self.env.now, -1)
                 self.metrics.pellets_delivered_t += chunk
                 self.metrics.pellets_afloat_t -= chunk
+                self.metrics.au_port_t -= chunk
                 remaining -= chunk
             self.metrics.berth.change(self.env.now, -1)
             self.metrics.vessels_served += 1
@@ -628,6 +651,7 @@ class _Corridor:
         "pellets_delivered_t", "pellets_railed_t", "pellets_consumed_t", "dri_production_t",
         "dri_stop_hours", "dri_planned_stop_hours", "vessels_arrived", "vessels_served",
         "pellets_ordered_t", "orders_placed", "order_deferral_h", "dri_breakdown_hours",
+        "vessels_diverted", "pellets_diverted_t",
     )
     _INTEGRALES = (
         "berth", "berth_blocked", "rame_rolling", "rame_blocked", "anchorage_tonnage",
@@ -674,7 +698,8 @@ class _Corridor:
         if w:
             # ce que les compteurs disent présent à W, stocks et rail compris
             initial_t += w["pellets_delivered_t"] - w["pellets_consumed_t"]
-        afloat_initial = w["pellets_ordered_t"] - w["pellets_delivered_t"] if w else 0.0
+        afloat_initial = (w["pellets_ordered_t"] - w["pellets_delivered_t"]
+                          - w["pellets_diverted_t"]) if w else 0.0
         return SimResult(
             scenario=scenario,
             rep=rep,
@@ -717,6 +742,8 @@ class _Corridor:
             anchorage_ship_hours=aire("anchorage_ships"),
             order_deferral_h=cumul("order_deferral_h"),
             dri_breakdown_hours=cumul("dri_breakdown_hours"),
+            vessels_diverted=cumul("vessels_diverted"),
+            pellets_diverted_t=cumul("pellets_diverted_t"),
         )
 
 

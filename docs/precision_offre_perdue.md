@@ -80,3 +80,26 @@ Rien n'est écrit dans le papier avant le compte rendu au porteur du projet. Si 
 donnent « β converge », « pertes » et « levier », la précision 2 se confirme : la proposition
 ne vaut que si aucune offre n'est perdue, et un modèle qui déroute les navires a un régime
 stationnaire où le stockage compte.
+
+## Résultat (2026-12-14, après le calcul ; les règles ci-dessus n'ont pas été modifiées)
+
+| Règle | Mesure | Verdict |
+| --- | --- | --- |
+| R1 | aucune différence appariée significative au-delà de 8 ans ; β∞ par lots 0,8247 ± 0,0118 contre 0,8219 ± 0,0098 à 50 ans (écart +0,0028 ± 0,0154) | **β converge** |
+| R2 | borne haute de β∞ : 0,837 < 1 | **pertes** |
+| R3 | exposant hors transitoire 1,028 [0,976 ; 1,084] | **régime stationnaire avec pertes** |
+| R4 | (dérouté − manque) / demande = +0,6 ± 2,9 % à f = 1 | **bilan conforme** (test peu précis : l'offre d'une fenêtre de 16 ans fluctue de quelques % autour de la demande) |
+| R5 | β = 0,623 / 0,828 / 0,915 / 0,960 à f = 0,5 / 1 / 2 / 4 ; trois différences positives et significatives | **levier** |
+
+Attendu théorique : pente de log(1 − β) contre log f mesurée à −1,07, pour −1 attendu.
+Contraste en `attente` : β = 0,9737 / 0,9737 / 0,9740 / 0,9759 ; seule la dernière différence
+est significative (+0,0020 ± 0,0016), et f y relève aussi le stock initial, ce qui suffit à
+l'expliquer sur une fenêtre transitoire (limite 0).
+
+**Lecture.** La précision 2 se confirme : quand l'offre excédentaire est perdue, le corridor a
+un régime stationnaire avec pertes, et la capacité de stockage redevient le levier, à peu près
+en 1/f. Les pertes sont grandes à la capacité nominale (β∞ ≈ 0,82, 18 % de la demande
+déroutée) parce que des arrivées de Poisson de navires de ~140 kt sont très irrégulières au
+regard d'un parc de quelques centaines de kt. C'est un mécanisme de portée, pas une description
+du site : à Djen Djen, les navires attendent. Rien n'est écrit dans le papier avant le compte
+rendu au porteur du projet.

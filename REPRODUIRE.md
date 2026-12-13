@@ -102,6 +102,8 @@ fois plus sur batterie.
 | 4c | `python scripts/convergence_horizon.py --scenario phase2_endogene --lots-annees 400` | β∞ phase 2 (M4) | ~20 min, annoncée |
 | 4e | `python scripts/convergence_horizon.py --arrivees planifie --lots-annees 400` | condition limite, arrivées planifiées (M2d) | **32 min, mesurée** |
 | 4f | `python scripts/convergence_horizon.py --arrivees planifie --tailles-constantes --lots-annees 400` | même condition, tailles constantes (M2e) | **24 min, mesurée** |
+| 4i | `python scripts/convergence_horizon.py --parc-plein deroutement --lots-annees 400` | offre perdue, convergence (M2f) | **~36 min, mesurée** (machine chargée) |
+| 4j | `python scripts/offre_perdue.py --processus 8` | offre perdue, β contre la capacité et règles R1-R5 (M2g) → `data/sim/offre_perdue.json` ; `--depuis-json` relit | **~7 min, mesurée** (8 processus) |
 | 4g | `python scripts/preenregistrement.py predire` | bandes du pré-enregistrement → `docs/preregistration_bandes.json` (versionné) | **9 min, mesurée** |
 | 4h | `python scripts/controle_prereg.py` | addendum : contrôle descriptif hors fenêtre et puissance de la règle figée → `docs/preregistration_addendum.json` (versionné) ; `--depuis-json` relit | **~8 min, mesurée** |
 | 4d | `python scripts/depassements.py` | β avec et sans dépassements, deux scénarios endogènes (M5) → `data/sim/depassements.json` | **14 min, mesurée** |

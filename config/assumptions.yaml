@@ -439,6 +439,19 @@ simulation:
       réaliste pour une navette sur une seule route. **Cette hypothèse pèse jusqu'à 1,7 point
       de taux de service en phase 2** (limite 20 de CLAUDE.md) : toute comparaison entre
       scénarios endogènes se publie sous les deux valeurs. Sans effet en exogène.
+  navires_si_parc_plein:
+    value: attente
+    unit: attente | deroutement
+    status: technique
+    note: >
+      Sort d'un navire dont la cargaison ne tient pas au parc. « attente » (défaut, modèle
+      historique, identique au bit près) : il attend en rade ou à quai, sans plafond ;
+      aucune offre n'est jamais perdue, hypothèse de la proposition du papier. « deroutement »
+      : il est dérouté à l'arrivée si sa cargaison ne tient pas dans la place libre du
+      stockyard, cargaisons déjà au port (en rade, encore à bord à quai) déduites ; son
+      minerai est perdu pour le corridor et compté à part. Ajouté à l'étape 12 pour la
+      précision de portée 2 (docs/precision_offre_perdue.md) ; ce n'est pas une
+      description du site.
   politique_arrets:
     value: aveugle
     unit: aveugle | rythme_moyen | date_de_reprise

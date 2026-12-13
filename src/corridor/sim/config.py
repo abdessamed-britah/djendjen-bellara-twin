@@ -43,6 +43,10 @@ SUPPLY_POLICIES = ("exogene", "point_de_commande")
 #: Processus des arrivées exogènes (voir simulation.processus_arrivees_exogenes).
 ARRIVAL_PROCESSES = ("renouvellement", "planifie")
 
+#: Sort d'un navire dont la cargaison ne tient pas au parc (voir
+#: simulation.navires_si_parc_plein).
+FULL_YARD_POLICIES = ("attente", "deroutement")
+
 #: Façons dont le four perd ses heures non productives (voir simulation.mode_arrets_dri).
 BREAKDOWN_MODES = ("continu", "discret")
 
@@ -211,6 +215,7 @@ class SimConfig:
     cv_delai_approvisionnement: float
     point_de_commande_j: float
     depassements_autorises: bool  # un navire commandé après un autre peut-il arriver avant ?
+    navires_si_parc_plein: str  # attente | deroutement (offre perdue)
     reporter_si_navire_en_rade: bool  # ne pas commander tant qu'un navire attend en rade
     mode_arrets_dri: str  # continu | discret
     politique_arrets: str  # aveugle | rythme_moyen | date_de_reprise
@@ -325,6 +330,9 @@ class SimConfig:
             cv_delai_approvisionnement=value_of(v, "approvisionnement.cv_delai"),
             point_de_commande_j=point_de_commande_j,
             depassements_autorises=bool(value_of(v, "simulation.depassements_autorises")),
+            navires_si_parc_plein=text_of(
+                v, "simulation.navires_si_parc_plein", FULL_YARD_POLICIES
+            ),
             reporter_si_navire_en_rade=bool(
                 value_of(v, "simulation.reporter_si_navire_en_rade")
             ),

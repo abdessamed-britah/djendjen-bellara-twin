@@ -936,6 +936,8 @@ python scripts/convergence_horizon.py --scenario baseline --depuis-json  # sans 
 python scripts/figures_papier.py              # figures du papier (anglais, PDF), sans simuler
 python scripts/depassements.py                # β avec et sans dépassements (~14 min)
 python scripts/convergence_horizon.py --arrivees planifie [--tailles-constantes] --lots-annees 400
+python scripts/convergence_horizon.py --parc-plein deroutement --lots-annees 400  # offre perdue
+python scripts/offre_perdue.py --processus 8   # offre perdue : β contre la capacité, R1-R5
                                               # condition limite : arrivées planifiées (~30 min)
 python scripts/preenregistrement.py afficher  # bandes figées du pré-enregistrement
 python scripts/preenregistrement.py tester    # verdict, seulement après la fenêtre (refuse avant)

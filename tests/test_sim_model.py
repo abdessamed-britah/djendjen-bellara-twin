@@ -648,9 +648,10 @@ def endogene() -> SimConfig:
 
 
 def _verifie_l_amont(resultat: md.SimResult) -> None:
-    """Tout ce qui a été engagé est soit déchargé, soit encore à flot."""
+    """Tout ce qui a été engagé est soit déchargé, soit encore à flot, soit dérouté."""
     assert resultat.pellets_ordered_t == pytest.approx(
-        resultat.pellets_delivered_t + resultat.pellets_afloat_t, rel=1e-9
+        resultat.pellets_delivered_t + resultat.pellets_afloat_t
+        + resultat.pellets_diverted_t, rel=1e-9
     )
 
 
@@ -1161,3 +1162,65 @@ def test_chaque_commande_arrive_apres_son_delai_tire(journal_discret):
     assert journal["commandes"]
     for commande, arrivee, delai in journal["commandes"]:
         assert arrivee >= commande + delai - 1e-9
+
+
+# --- offre perdue : navire dérouté si le parc est plein (étape 12) -------------------------
+
+
+def _deroutement(scenario="baseline", **remplacements) -> SimConfig:
+    config = SimConfig.from_scenario(load_scenario(scenario))
+    return dataclasses.replace(config, dispersion_arrivees=1.0,
+                               navires_si_parc_plein="deroutement", **remplacements)
+
+
+def test_le_defaut_ne_deroute_aucun_navire():
+    config = SimConfig.from_scenario(load_scenario("baseline"))
+    assert config.navires_si_parc_plein == "attente"
+    resultat = md.simulate(dataclasses.replace(config, dispersion_arrivees=1.0),
+                           seed=GRAINE, years=4.0)
+    assert resultat.vessels_diverted == 0
+    assert resultat.pellets_diverted_t == 0.0
+
+
+def test_le_deroutement_tient_les_deux_bilans_et_deroute_des_navires():
+    config = _deroutement()
+    resultat = md.simulate(config, seed=GRAINE, years=8.0)
+    assert resultat.vessels_diverted > 0
+    _verifie_l_amont(resultat)
+    aval = (resultat.initial_stock_t + resultat.pellets_delivered_t)
+    assert aval == pytest.approx(
+        resultat.stockyard_final_t + resultat.plant_stock_final_t
+        + resultat.pellets_in_transit_t + resultat.pellets_consumed_t, rel=1e-9)
+
+
+def test_le_deroutement_borne_le_stock_flottant():
+    """Avec la réservation, stockyard + cargaisons au port ne dépassent pas la capacité."""
+    config = _deroutement()
+    corridor_max = []
+    env, corridor = md._construire(config, GRAINE, 6.0)
+
+    def releve():
+        while True:
+            corridor_max.append(corridor.stockyard.level + corridor.metrics.au_port_t)
+            yield env.timeout(24.0)
+
+    env.process(releve())
+    env.run(until=6.0 * config.heures_par_an)
+    assert max(corridor_max) <= config.capacite_stockyard_t * (1 + 1e-9)
+
+
+def test_le_deroutement_tient_en_regime_stationnaire_et_en_endogene():
+    for config in (_deroutement(), _deroutement("phase2_endogene")):
+        resultat = md.simulate(config, seed=GRAINE, years=6.0, warmup_years=2.0)
+        assert resultat.pellets_afloat_initial_t + resultat.pellets_ordered_t == pytest.approx(
+            resultat.pellets_delivered_t + resultat.pellets_afloat_t
+            + resultat.pellets_diverted_t, rel=1e-9)
+
+
+def test_le_deroutement_ne_change_pas_la_suite_des_navires():
+    """Même suite de navires tirés : les arrivées + déroutés égalent les arrivées en attente."""
+    attente = dataclasses.replace(_deroutement(), navires_si_parc_plein="attente")
+    a = md.simulate(attente, seed=GRAINE, years=4.0)
+    d = md.simulate(_deroutement(), seed=GRAINE, years=4.0)
+    assert d.vessels_arrived + d.vessels_diverted == a.vessels_arrived
+    assert d.pellets_ordered_t == pytest.approx(a.pellets_ordered_t, rel=1e-12)

@@ -61,12 +61,19 @@ retard uniforme près. Le nombre d'arrivées reste alors collé au calendrier ; 
 des navires garde une dispersion. Mesures écrites dans
 `data/sim/convergence_horizon_<scénario>_planifie.json`.
 
+**Offre perdue (étape 12).** `--parc-plein deroutement` déroute à l'arrivée tout navire dont
+la cargaison ne tient pas au stockyard (`simulation.navires_si_parc_plein`) : la marche est
+alors bornée en haut comme en bas. Règles écrites avant le calcul dans
+`docs/precision_offre_perdue.md` ; mesures dans
+`data/sim/convergence_horizon_<scénario>_deroutement.json`.
+
 Usage : python scripts/convergence_horizon.py [--reps 20] [--scenario baseline]
         python scripts/convergence_horizon.py --scenario baseline --arrivees planifie
         python scripts/convergence_horizon.py --arrivees planifie --tailles-constantes
           (même condition, tailles de navires sans dispersion : isole le calendrier)
         python scripts/convergence_horizon.py --scenario phase2_endogene --lots-annees 500
         python scripts/convergence_horizon.py --scenario baseline --depuis-json
+        python scripts/convergence_horizon.py --parc-plein deroutement --lots-annees 400
 """
 
 import argparse
@@ -119,7 +126,8 @@ ISSUES = {
 
 def configuration(scenario: str, initial: bool = True,
                   processus: str = "renouvellement",
-                  tailles_constantes: bool = False) -> SimConfig:
+                  tailles_constantes: bool = False,
+                  parc_plein: str = "attente") -> SimConfig:
     """Le scénario, avec ou sans stock initial ; à arrivées de Poisson s'il est exogène.
 
     En politique endogène, la dispersion des arrivées est sans effet : on ne la touche pas,
@@ -132,6 +140,8 @@ def configuration(scenario: str, initial: bool = True,
                                      processus_arrivees_exogenes=processus)
     if tailles_constantes:
         config = dataclasses.replace(config, cv_taille_navire=0.0)
+    if parc_plein != "attente":
+        config = dataclasses.replace(config, navires_si_parc_plein=parc_plein)
     if not initial:
         config = dataclasses.replace(
             config, stock_initial_stockyard_t=0.0, stock_initial_usine_t=0.0
@@ -544,24 +554,27 @@ def print_rapport(config, lignes, ajustement, parts, issue, ajustement_sans=None
         print(f"  **β converge : {'OUI' if convergence['converge'] else 'NON'}**")
 
 
-def suffixe(processus: str, tailles_constantes: bool = False) -> str:
+def suffixe(processus: str, tailles_constantes: bool = False,
+            parc_plein: str = "attente") -> str:
     texte = "" if processus == "renouvellement" else f"_{processus}"
-    return texte + ("_tailles_constantes" if tailles_constantes else "")
+    texte += "_tailles_constantes" if tailles_constantes else ""
+    return texte + ("" if parc_plein == "attente" else f"_{parc_plein}")
 
 
 def chemin_json(scenario: str, processus: str = "renouvellement",
-                tailles_constantes: bool = False) -> Path:
+                tailles_constantes: bool = False, parc_plein: str = "attente") -> Path:
     return DOSSIER_JSON / (f"convergence_horizon_{scenario}"
-                           f"{suffixe(processus, tailles_constantes)}.json")
+                           f"{suffixe(processus, tailles_constantes, parc_plein)}.json")
 
 
 def mesurer(scenario: str, reps: int, seed: int, horizons, lots_annees: int = 0,
-            processus: str = "renouvellement", tailles_constantes: bool = False) -> dict:
+            processus: str = "renouvellement", tailles_constantes: bool = False,
+            parc_plein: str = "attente") -> dict:
     """Les mesures brutes, sérialisables : tout ce que l'analyse relit, rien de dérivé."""
     avec_config = configuration(scenario, initial=True, processus=processus,
-                                tailles_constantes=tailles_constantes)
+                                tailles_constantes=tailles_constantes, parc_plein=parc_plein)
     sans_config = configuration(scenario, initial=False, processus=processus,
-                                tailles_constantes=tailles_constantes)
+                                tailles_constantes=tailles_constantes, parc_plein=parc_plein)
     seeds = graines(reps, seed)
     resultats = resultats_par_horizon(avec_config, horizons, seeds)
     sans = deficits(sans_config, resultats_par_horizon(sans_config, horizons, seeds))
@@ -575,11 +588,14 @@ def mesurer(scenario: str, reps: int, seed: int, horizons, lots_annees: int = 0,
         "processus": avec_config.processus_arrivees_exogenes,
         "gigue_h": avec_config.gigue_arrivees_h,
         "tailles_constantes": tailles_constantes,
+        "parc_plein": avec_config.navires_si_parc_plein,
         "cible_an_t": cible_t(avec_config, 1.0),
         "deficits_avec_t": {str(h): v for h, v in deficits(avec_config, resultats).items()},
         "deficits_sans_t": {str(h): v for h, v in sans.items()},
         "rupture_h": {str(h): [r.dri_stop_hours for r in liste]
                       for h, liste in resultats.items()},
+        "derouted_t": {str(h): [r.pellets_diverted_t for r in liste]
+                       for h, liste in resultats.items()},
         "lots": lots,
     }
 
@@ -592,7 +608,8 @@ def analyser(brut: dict) -> dict:
     """Tout le rapport, depuis les mesures brutes. Refuse une configuration qui a changé."""
     avec_config = configuration(brut["scenario"], initial=True,
                                 processus=brut.get("processus", "renouvellement"),
-                                tailles_constantes=brut.get("tailles_constantes", False))
+                                tailles_constantes=brut.get("tailles_constantes", False),
+                                parc_plein=brut.get("parc_plein", "attente"))
     if not math.isclose(cible_t(avec_config, 1.0), brut["cible_an_t"], rel_tol=1e-12):
         raise ValueError("la configuration a changé depuis la mesure : relancer le calcul")
     avec = _par_horizon(brut, "deficits_avec_t")
@@ -630,20 +647,24 @@ def main(argv=None) -> int:
                         help="processus des arrivées exogènes (sans effet en endogène)")
     parser.add_argument("--tailles-constantes", action="store_true",
                         help="tailles de navires sans dispersion (cv_taille_navire = 0)")
+    parser.add_argument("--parc-plein", choices=("attente", "deroutement"), default="attente",
+                        help="sort d'un navire dont la cargaison ne tient pas au parc")
     parser.add_argument("--figure", type=Path, default=None)
     parser.add_argument("--json", type=Path, default=None)
     parser.add_argument("--depuis-json", action="store_true",
                         help="relit les mesures d'un calcul précédent, sans simuler")
     args = parser.parse_args(argv)
 
-    chemin = args.json or chemin_json(args.scenario, args.arrivees, args.tailles_constantes)
+    chemin = args.json or chemin_json(args.scenario, args.arrivees, args.tailles_constantes,
+                                      args.parc_plein)
     if args.depuis_json:
         brut = json.loads(chemin.read_text(encoding="utf-8"))
     else:
         print(f"scénario {args.scenario}, {args.reps} réplications, "
               f"horizons {args.horizons} ans", flush=True)
         brut = mesurer(args.scenario, args.reps, args.seed, args.horizons, args.lots_annees,
-                       processus=args.arrivees, tailles_constantes=args.tailles_constantes)
+                       processus=args.arrivees, tailles_constantes=args.tailles_constantes,
+                       parc_plein=args.parc_plein)
         chemin.parent.mkdir(parents=True, exist_ok=True)
         chemin.write_text(json.dumps(brut), encoding="utf-8")
         print(f"mesures écrites : {chemin}")
@@ -654,7 +675,8 @@ def main(argv=None) -> int:
                   differences=a["differences"], lots=a["lots"], accord=a["accord"],
                   convergence=a["convergence"])
 
-    fin = suffixe(brut.get("processus", "renouvellement"), brut.get("tailles_constantes", False))
+    fin = suffixe(brut.get("processus", "renouvellement"), brut.get("tailles_constantes", False),
+                  brut.get("parc_plein", "attente"))
     figure = args.figure or (
         DEFAULT_FIGURE if brut["scenario"] == DEFAULT_SCENARIO and not fin
         else DEFAULT_FIGURE.with_name(f"convergence_horizon_{brut['scenario']}{fin}.png"))
