@@ -939,6 +939,7 @@ python scripts/convergence_horizon.py --arrivees planifie [--tailles-constantes]
                                               # condition limite : arrivées planifiées (~30 min)
 python scripts/preenregistrement.py afficher  # bandes figées du pré-enregistrement
 python scripts/preenregistrement.py tester    # verdict, seulement après la fenêtre (refuse avant)
+python scripts/controle_prereg.py             # addendum : contrôle hors fenêtre et puissance (~8 min)
 cd paper && latexmk                           # le papier ; chaque nombre dans paper/NOMBRES.md
 ```
 

@@ -1,0 +1,476 @@
+{
+ "controle": {
+  "debut": "2026-09-24T15:58:25+00:00",
+  "fin": "2026-12-04T21:26:17+00:00",
+  "duree_j": 71.22768518518518,
+  "qualite": {
+   "collectes": 183,
+   "attendues": 213.68305555555557,
+   "couverture": 0.8564085698054881,
+   "plus_long_trou_h": 28.0575,
+   "suffisante": true
+  },
+  "observe": {
+   "N": 4,
+   "W": 74.0625,
+   "CA2": 0.8698242287673233
+  },
+  "escales": [
+   {
+    "navire": "BERGE NIMBA",
+    "poste": "QW/7",
+    "tonnage_t": 140571.0,
+    "arrivee": "2026-09-17T06:00:00+00:00",
+    "mouillage": "2026-09-17T06:00:00+00:00",
+    "accostage": "2026-09-24T21:10:00+00:00",
+    "attente_h": 183.16666666666666,
+    "anomalie": "left_censored",
+    "dans_la_serie": false
+   },
+   {
+    "navire": "GH NIGHTINGALE",
+    "poste": "QW/7",
+    "tonnage_t": 142533.0,
+    "arrivee": "2026-09-18T20:48:00+00:00",
+    "mouillage": null,
+    "accostage": "2026-09-18T20:48:00+00:00",
+    "attente_h": null,
+    "anomalie": "left_censored",
+    "dans_la_serie": false
+   },
+   {
+    "navire": "SOMNIUM AUSTRALIS",
+    "poste": "QW/7",
+    "tonnage_t": 138955.0,
+    "arrivee": "2026-10-13T23:20:00+00:00",
+    "mouillage": null,
+    "accostage": "2026-10-13T23:20:00+00:00",
+    "attente_h": 0.0,
+    "anomalie": "eta_revised",
+    "dans_la_serie": true
+   },
+   {
+    "navire": "IAN M",
+    "poste": "QW/7",
+    "tonnage_t": 141755.0,
+    "arrivee": "2026-10-29T06:50:00+00:00",
+    "mouillage": "2026-10-29T06:50:00+00:00",
+    "accostage": "2026-11-04T22:15:00+00:00",
+    "attente_h": 159.41666666666666,
+    "anomalie": "eta_revised",
+    "dans_la_serie": true
+   },
+   {
+    "navire": "GENCO RESOLUTE",
+    "poste": "QW/7",
+    "tonnage_t": 143851.0,
+    "arrivee": "2026-11-22T23:15:00+00:00",
+    "mouillage": null,
+    "accostage": "2026-11-22T23:15:00+00:00",
+    "attente_h": 0.0,
+    "anomalie": "",
+    "dans_la_serie": true
+   },
+   {
+    "navire": "GENCO INTREPID",
+    "poste": "QW/7",
+    "tonnage_t": 142717.0,
+    "arrivee": "2026-11-23T00:00:00+00:00",
+    "mouillage": "2026-11-23T00:00:00+00:00",
+    "accostage": "2026-11-28T16:50:00+00:00",
+    "attente_h": 136.83333333333334,
+    "anomalie": "",
+    "dans_la_serie": true
+   }
+  ],
+  "sejour_autres_qw7_h": 413.6666666666667,
+  "comparaison_figees": {
+   "continu/permis": {
+    "N": "sous la bande",
+    "W": "au-dessus de la bande",
+    "CA2": "dans la bande"
+   },
+   "continu/interdits": {
+    "N": "sous la bande",
+    "W": "au-dessus de la bande",
+    "CA2": "dans la bande"
+   },
+   "discret/permis": {
+    "N": "dans la bande",
+    "W": "au-dessus de la bande",
+    "CA2": "dans la bande"
+   },
+   "discret/interdits": {
+    "N": "dans la bande",
+    "W": "au-dessus de la bande",
+    "CA2": "dans la bande"
+   }
+  },
+  "comparaison_courtes": {
+   "continu/permis": {
+    "N": "dans la bande",
+    "W": "au-dessus de la bande",
+    "CA2": "dans la bande"
+   },
+   "continu/interdits": {
+    "N": "dans la bande",
+    "W": "dans la bande",
+    "CA2": "dans la bande"
+   },
+   "discret/permis": {
+    "N": "dans la bande",
+    "W": "au-dessus de la bande",
+    "CA2": "dans la bande"
+   },
+   "discret/interdits": {
+    "N": "dans la bande",
+    "W": "dans la bande",
+    "CA2": "dans la bande"
+   }
+  }
+ },
+ "calcul": {
+  "tirages": 100,
+  "seed": 20261213,
+  "rho_autre": [
+   0.0,
+   0.1,
+   0.2,
+   0.3
+  ],
+  "quantiles_de_la_regle": [
+   0.008333333333333333,
+   0.9916666666666667
+  ],
+  "bandes_descriptives_duree_serie": {
+   "continu/permis": {
+    "N": {
+     "fenetres": 4000,
+     "borne_basse": 2.0,
+     "borne_haute": 5.0,
+     "q05": 3.0,
+     "mediane": 4.0,
+     "q95": 5.0
+    },
+    "W": {
+     "fenetres": 4000,
+     "borne_basse": 0.0,
+     "borne_haute": 47.923977783108214,
+     "q05": 0.0,
+     "mediane": 0.0,
+     "q95": 33.26098645059713
+    },
+    "CA2": {
+     "fenetres": 2984,
+     "borne_basse": 0.003307144119653827,
+     "borne_haute": 1.803057041202554,
+     "q05": 0.013609852989133342,
+     "mediane": 0.2093552120688035,
+     "q95": 1.0441648716801237
+    }
+   },
+   "continu/interdits": {
+    "N": {
+     "fenetres": 4000,
+     "borne_basse": 2.0,
+     "borne_haute": 5.0,
+     "q05": 3.0,
+     "mediane": 4.0,
+     "q95": 5.0
+    },
+    "W": {
+     "fenetres": 3998,
+     "borne_basse": 0.0,
+     "borne_haute": 75.32871011539741,
+     "q05": 0.0,
+     "mediane": 0.0,
+     "q95": 50.21267784226665
+    },
+    "CA2": {
+     "fenetres": 2850,
+     "borne_basse": 0.003610278958047044,
+     "borne_haute": 2.994605422026167,
+     "q05": 0.012996654482953318,
+     "mediane": 0.21347767372426082,
+     "q95": 1.417280734532191
+    }
+   },
+   "discret/permis": {
+    "N": {
+     "fenetres": 4000,
+     "borne_basse": 0.0,
+     "borne_haute": 6.0,
+     "q05": 2.0,
+     "mediane": 4.0,
+     "q95": 5.0
+    },
+    "W": {
+     "fenetres": 3965,
+     "borne_basse": 0.0,
+     "borne_haute": 53.62758646035761,
+     "q05": 0.0,
+     "mediane": 0.0,
+     "q95": 34.612556980686705
+    },
+    "CA2": {
+     "fenetres": 2744,
+     "borne_basse": 0.0040870934312971325,
+     "borne_haute": 1.8134813095995592,
+     "q05": 0.02016397739226544,
+     "mediane": 0.2550337125020401,
+     "q95": 1.0886638529058816
+    }
+   },
+   "discret/interdits": {
+    "N": {
+     "fenetres": 4000,
+     "borne_basse": 0.0,
+     "borne_haute": 6.0,
+     "q05": 2.0,
+     "mediane": 4.0,
+     "q95": 5.0
+    },
+    "W": {
+     "fenetres": 3962,
+     "borne_basse": 0.0,
+     "borne_haute": 78.22338231225883,
+     "q05": 0.0,
+     "mediane": 0.0,
+     "q95": 53.763863842563374
+    },
+    "CA2": {
+     "fenetres": 2620,
+     "borne_basse": 0.004452953168417604,
+     "borne_haute": 2.9999999999999996,
+     "q05": 0.021599688028168404,
+     "mediane": 0.28848613177678095,
+     "q95": 1.4974783139651857
+    }
+   }
+  },
+  "puissance": {
+   "182|continu/permis": {
+    "fenetres": 1500,
+    "refute": 0.016,
+    "par_statistique": {
+     "N": 0.0,
+     "W": 0.0,
+     "CA2": 0.016
+    }
+   },
+   "partage_0.0|continu/permis": {
+    "fenetres": 1500,
+    "refute": 0.016,
+    "par_statistique": {
+     "N": 0.0,
+     "W": 0.0,
+     "CA2": 0.016
+    }
+   },
+   "partage_0.1|continu/permis": {
+    "fenetres": 1500,
+    "refute": 0.2866666666666667,
+    "par_statistique": {
+     "N": 0.0,
+     "W": 0.2753333333333333,
+     "CA2": 0.016
+    }
+   },
+   "partage_0.2|continu/permis": {
+    "fenetres": 1500,
+    "refute": 0.5046666666666667,
+    "par_statistique": {
+     "N": 0.0,
+     "W": 0.49733333333333335,
+     "CA2": 0.016
+    }
+   },
+   "partage_0.3|continu/permis": {
+    "fenetres": 1500,
+    "refute": 0.68,
+    "par_statistique": {
+     "N": 0.0,
+     "W": 0.6733333333333333,
+     "CA2": 0.016
+    }
+   },
+   "182|continu/interdits": {
+    "fenetres": 1500,
+    "refute": 0.022,
+    "par_statistique": {
+     "N": 0.0,
+     "W": 0.006,
+     "CA2": 0.016666666666666666
+    }
+   },
+   "partage_0.0|continu/interdits": {
+    "fenetres": 1500,
+    "refute": 0.023333333333333334,
+    "par_statistique": {
+     "N": 0.0,
+     "W": 0.007333333333333333,
+     "CA2": 0.016666666666666666
+    }
+   },
+   "partage_0.1|continu/interdits": {
+    "fenetres": 1500,
+    "refute": 0.29933333333333334,
+    "par_statistique": {
+     "N": 0.0,
+     "W": 0.288,
+     "CA2": 0.016666666666666666
+    }
+   },
+   "partage_0.2|continu/interdits": {
+    "fenetres": 1500,
+    "refute": 0.5133333333333333,
+    "par_statistique": {
+     "N": 0.0,
+     "W": 0.5053333333333333,
+     "CA2": 0.016666666666666666
+    }
+   },
+   "partage_0.3|continu/interdits": {
+    "fenetres": 1500,
+    "refute": 0.692,
+    "par_statistique": {
+     "N": 0.0,
+     "W": 0.6853333333333333,
+     "CA2": 0.016666666666666666
+    }
+   },
+   "182|discret/permis": {
+    "fenetres": 1500,
+    "refute": 0.018666666666666668,
+    "par_statistique": {
+     "N": 0.01,
+     "W": 0.0006666666666666666,
+     "CA2": 0.008
+    }
+   },
+   "partage_0.0|discret/permis": {
+    "fenetres": 1500,
+    "refute": 0.018,
+    "par_statistique": {
+     "N": 0.01,
+     "W": 0.0,
+     "CA2": 0.008
+    }
+   },
+   "partage_0.1|discret/permis": {
+    "fenetres": 1500,
+    "refute": 0.286,
+    "par_statistique": {
+     "N": 0.01,
+     "W": 0.27066666666666667,
+     "CA2": 0.008
+    }
+   },
+   "partage_0.2|discret/permis": {
+    "fenetres": 1500,
+    "refute": 0.5,
+    "par_statistique": {
+     "N": 0.01,
+     "W": 0.4886666666666667,
+     "CA2": 0.008
+    }
+   },
+   "partage_0.3|discret/permis": {
+    "fenetres": 1500,
+    "refute": 0.694,
+    "par_statistique": {
+     "N": 0.01,
+     "W": 0.6893333333333334,
+     "CA2": 0.008
+    }
+   },
+   "182|discret/interdits": {
+    "fenetres": 1500,
+    "refute": 0.028,
+    "par_statistique": {
+     "N": 0.005333333333333333,
+     "W": 0.008666666666666666,
+     "CA2": 0.017333333333333333
+    }
+   },
+   "partage_0.0|discret/interdits": {
+    "fenetres": 1500,
+    "refute": 0.027333333333333334,
+    "par_statistique": {
+     "N": 0.005333333333333333,
+     "W": 0.007333333333333333,
+     "CA2": 0.017333333333333333
+    }
+   },
+   "partage_0.1|discret/interdits": {
+    "fenetres": 1500,
+    "refute": 0.30466666666666664,
+    "par_statistique": {
+     "N": 0.005333333333333333,
+     "W": 0.2906666666666667,
+     "CA2": 0.017333333333333333
+    }
+   },
+   "partage_0.2|discret/interdits": {
+    "fenetres": 1500,
+    "refute": 0.5193333333333333,
+    "par_statistique": {
+     "N": 0.005333333333333333,
+     "W": 0.5093333333333333,
+     "CA2": 0.017333333333333333
+    }
+   },
+   "partage_0.3|discret/interdits": {
+    "fenetres": 1500,
+    "refute": 0.7033333333333334,
+    "par_statistique": {
+     "N": 0.005333333333333333,
+     "W": 0.696,
+     "CA2": 0.017333333333333333
+    }
+   },
+   "182|exogene_poisson/continu": {
+    "fenetres": 1500,
+    "refute": 0.6633333333333333,
+    "par_statistique": {
+     "N": 0.23,
+     "W": 0.58,
+     "CA2": 0.06866666666666667
+    }
+   },
+   "182|exogene_poisson/discret": {
+    "fenetres": 1500,
+    "refute": 0.6426666666666667,
+    "par_statistique": {
+     "N": 0.23,
+     "W": 0.5426666666666666,
+     "CA2": 0.06866666666666667
+    }
+   }
+  },
+  "mediane_W": {
+   "182|continu/permis": 1.958629785748053,
+   "partage_0.0|continu/permis": 1.8167016647332037,
+   "partage_0.1|continu/permis": 16.973933997913953,
+   "partage_0.2|continu/permis": 55.82076283293496,
+   "partage_0.3|continu/permis": 126.11185814333288,
+   "182|continu/interdits": 5.510520836157825,
+   "partage_0.0|continu/interdits": 5.580405409772256,
+   "partage_0.1|continu/interdits": 24.697366502417218,
+   "partage_0.2|continu/interdits": 57.33959949959636,
+   "partage_0.3|continu/interdits": 129.41694646162316,
+   "182|discret/permis": 4.250878446663389,
+   "partage_0.0|discret/permis": 4.008559176321814,
+   "partage_0.1|discret/permis": 16.94520561649646,
+   "partage_0.2|discret/permis": 54.10351880175795,
+   "partage_0.3|discret/permis": 128.2866472965667,
+   "182|discret/interdits": 9.961591635968272,
+   "partage_0.0|discret/interdits": 10.004113566467854,
+   "partage_0.1|discret/interdits": 26.984855518388798,
+   "partage_0.2|discret/interdits": 57.920201395354276,
+   "partage_0.3|discret/interdits": 130.69958642541405,
+   "182|exogene_poisson/continu": 739.5072525874416,
+   "182|exogene_poisson/discret": 628.9217476619073
+  }
+ }
+}

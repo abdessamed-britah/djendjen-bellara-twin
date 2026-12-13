@@ -37,6 +37,7 @@ donc en borne haute. Les deux capacités de stockage sont `inconnu` (H4-H5).
 | O4 | Attente en rade de IAN M (minerai, QW/7) | 159,4 h | — | `ordre_accostage.py` | v0.1 | — | 1 escale | — | calculé | seconde attente minerai mesurée, collecte jusqu'au 2026-11-05 |
 | O5 | Test FIFO au quai : paires de vraquiers ayant attendu ensemble, second accosté le premier | 6 sur 8 = 75 % | [41 ; 93] % Wilson | `ordre_accostage.py` | v0.1 | — | 13 vraquiers, 8 paires | — | calculé | toutes les paires à des postes différents, 5 sur 8 à cargaisons différentes : ne teste pas la file d'un même poste |
 | O6 | Ordre en mer (indirect) : paires de vraquiers annoncés dans un ordre, arrivés dans l'autre | 2 sur 148 = 1 % | [0 ; 5] % Wilson | `ordre_accostage.py` | v0.1 | — | 18 vraquiers | — | calculé | horizon d'annonce ~1,5 j : mesure l'erreur d'ETA, pas l'ordre des commandes ; ne tranche pas p/i |
+| O7 | Contrôle descriptif **hors fenêtre** du pré-enregistrement (24/09 → 04/12/2026, 71,2 j), code figé : N, W, CA2 des minéraliers arrivés | N = 4 ; W = 74,1 h ; CA2 = 0,87 | — | `controle_prereg.py` | étape 11 | — | 4 escales (6 dans la série, 2 arrivées avant) | — | calculé | **pas le verdict** ; W au-dessus des bandes figées des quatre variantes (≤ 56,5 h) ; des deux attentes comptées, IAN M (159,4 h) attend derrière deux navires d'autres cargaisons, GENCO INTREPID (136,8 h) derrière un minéralier arrivé 45 min avant ; couverture de collecte 86 %, plus long trou 28 h |
 
 ## 2. Validation du modèle
 
@@ -48,6 +49,7 @@ donc en borne haute. Les deux capacités de stockage sont `inconnu` (H4-H5).
 | V4 | Arrêts discrets, 2023-2025 : combinaisons compatibles | 118 sur 126 | — | `validation_arrets.py` | v0.1 (étape 5 : 5d741e7) | 20260924 | 4 graines × 60 ans | D p/i | calculé | **régénéré** : 0 verdict changé sur les 84 combinaisons de l'étape 5 ; faible puissance ; période choisie après avoir vu 2022 |
 | V5 | Compatibilité par cv_delai, 2023-2025, dépassements permis (0,10 / 0,25 / 0,40 / 0,50 / 0,60) | 18 / 19 / 21 / 21 / 21 sur 21 | — | `validation_arrets.py` | v0.1 | 20260924 | 4 × 60 ans | D p | calculé | ne discrimine pas cv_delai ; 0,25 interdits : 18 sur 21 |
 | V6 | Arrêts discrets, 2022-2025 : combinaisons compatibles | 15 sur 126, toutes à 30 j d'arrêt | — | `validation_arrets.py` | v0.1 | 20260924 | 4 × 60 ans | D p/i | calculé | montée en cadence 2022 |
+| V7 | Taille et puissance de la règle de `prereg-v1` (fenêtres de 182 j, règle figée) : P(« réfuté ») si la vérité est… le modèle pré-enregistré / l'exogène Poisson / un poste partagé ρ_autre = 0,1 / 0,2 / 0,3 | 1,6 à 2,8 % / 64 à 66 % / 29 à 31 %, 50 à 52 %, 68 à 70 % | — | `controle_prereg.py` | étape 11 | 20261213 (hors échantillon des bandes) | 100 tirages × 15 fenêtres par variante | C p/i, D p/i | calculé | la puissance contre l'exogène passe surtout par W (attente médiane 629-740 h) et N ; poste partagé : approximation hors modèle (Lindley, FIFO, autres navires de Poisson, séjours exponentiels de 414 h), ρ_autre non mesuré, balayé |
 
 ## 3. Résultats du modèle
 

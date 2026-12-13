@@ -76,6 +76,7 @@ fois plus sur batterie.
 | 4e | `python scripts/convergence_horizon.py --arrivees planifie --lots-annees 400` | condition limite, arrivées planifiées (M2d) | **32 min, mesurée** |
 | 4f | `python scripts/convergence_horizon.py --arrivees planifie --tailles-constantes --lots-annees 400` | même condition, tailles constantes (M2e) | **24 min, mesurée** |
 | 4g | `python scripts/preenregistrement.py predire` | bandes du pré-enregistrement → `docs/preregistration_bandes.json` (versionné) | **9 min, mesurée** |
+| 4h | `python scripts/controle_prereg.py` | addendum : contrôle descriptif hors fenêtre et puissance de la règle figée → `docs/preregistration_addendum.json` (versionné) ; `--depuis-json` relit | **~8 min, mesurée** |
 | 4d | `python scripts/depassements.py` | β avec et sans dépassements, deux scénarios endogènes (M5) → `data/sim/depassements.json` | **14 min, mesurée** |
 | 5 | `python scripts/politique_commande.py` | courbe de coût en s, s optimal | ~50 min, annoncée |
 | 6 | `python scripts/validation_ca2.py` | réfutation du modèle continu | ~1 h, annoncée |
