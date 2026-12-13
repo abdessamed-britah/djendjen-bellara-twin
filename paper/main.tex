@@ -44,7 +44,8 @@ With renewal arrivals the approach to one is slow, so a one-year value is a tran
 several points; with scheduled arrivals it is fast. Only stock-driven arrivals, or supply that
 is lost when storage is full, give a stationary service level below one, and only in the
 second case does storage become a lever. On a port-to-steel-plant corridor rebuilt from public
-port data, the cumulative deficit grows with exponent 0.492 [0.367; 0.599], the service level
+port data, the cumulative deficit, once the initial stock is removed, grows with exponent
+0.492 [0.367; 0.599], the service level
 rises from 0.858 at one year to 0.971 at fifty without levelling off, and a twelvefold storage
 increase changes output by less than 0.002\%. An $(s,Q)$ ordering rule on the inventory
 position restores a stationary service level. The check is cheap: plot the service level
@@ -199,8 +200,10 @@ is bounded and $1-\beta(T) = O(1/T)$.
 \emph{(d)} If instead a vessel whose cargo does not fit in storage of capacity $K$ is diverted,
 supply is lost at an upper barrier: the stock is regulated at both $0$ and $K$, the two-sided
 regulated process is stationary, $L(T)/T$ tends to a positive limit and $\beta(T)\to\beta_\infty<1$.
-For zero drift and a Brownian approximation, the loss rate is $\sigma^2/(2K)$, so
-$1-\beta_\infty$ decreases as $1/K$ \cite{harrison1985}.
+For zero drift and a Brownian approximation with the $\sigma^2$ of (b), the lost production
+accrues at rate $\sigma^2/(2K)$ \cite{harrison1985}, so $1-\beta_\infty \approx
+\sigma^2/(2Kd)$, which falls as $1/K$: this is the slope $-1$ that Section~\ref{sec:measurement}
+measures at $-1.07$.
 
 \emph{Sketch} of (a)--(c). (a) $X(u)/u\to 0$, so $\sup_{u\le T}(-X(u))/T\to 0$. (b) The drift of $X$ is
 zero by calibration; by the functional central limit theorem for renewal-reward processes
@@ -222,7 +225,7 @@ If each lot leaves the yard after a random dwell time, as in yard-sizing studies
 \cite{vanvianen2014}, rather than being drawn by a plant at a roughly constant rate, the number
 of lots in the yard is that of an infinite-server queue. It is stationary, and under Poisson
 arrivals it is Poisson-distributed with mean $\lambda\mathbb{E}[D]$ whatever the dwell-time
-distribution \cite{gross2008}; % TODO: confirmer que gross2008 (4e éd.) traite la file M/G/inf
+distribution \cite[Sect.~5.2]{gross2008};
 the trap does not arise, which may be why terminal studies do not report it.
 
 \subsection{Measurement}
