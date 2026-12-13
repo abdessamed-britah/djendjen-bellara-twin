@@ -29,7 +29,7 @@ c'est précisé).
 | storage × 12, < 0.002 % | M1 | ✅ |
 | 0.9867 ± 0.0012 ; 0.9912 ± 0.0008 | M3, M4 | ✅ |
 | « a transient of several points » (renouvellement) ; « negligible » (planifiées) | M2c ; M2d | ✅ (ordres de grandeur, sans nombre) |
-| revue : 15 modèles, 7 processus aléatoires, « about one year in 6 of 8 cases », 4 dans la configuration | L1 | ✅ |
+| revue : 15 modèles, 7 processus aléatoires, « about one year in 6 of 8 cases », aucune vérification « of the texts read », « 6 were accessible only as an abstract or an excerpt », 4 dans la configuration | L1 | ✅ |
 
 ## 1. Introduction
 
