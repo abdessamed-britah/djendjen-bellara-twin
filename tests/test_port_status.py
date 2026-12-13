@@ -169,8 +169,132 @@ def test_main_consigne_l_echec(tmp_path, monkeypatch):
     def echec(*args, **kwargs):
         raise ps.FetchError("HTTP 503")
 
-    monkeypatch.setattr(ps, "fetch_pdf", echec)
+    monkeypatch.setattr(ps, "fetch_pdf_tls", echec)
     assert ps.main(["--root", str(tmp_path)]) == 1
     rows = read_manifest(tmp_path)
     assert rows[0]["status"] == "error"
     assert "503" in rows[0]["error"]
+
+
+# --- certificat épinglé (étape 11) ---------------------------------------------------------
+
+
+def _erreur_verification():
+    return requests.exceptions.SSLError(
+        "HTTPSConnectionPool(...): Max retries exceeded (Caused by SSLError("
+        "SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate "
+        "verify failed: certificate has expired')))")
+
+
+class FakeSessionEpinglee(FakeSession):
+    def get(self, url, headers, timeout, verify):
+        assert verify is False
+        return super().get(url, headers, timeout)
+
+
+def test_la_verification_normale_passe_d_abord_et_se_note(monkeypatch):
+    epinglee = FakeSessionEpinglee([])
+    contenu, tls = ps.fetch_pdf_tls(session=FakeSession([FakeResponse(200, PDF_A)]),
+                                    epinglee=epinglee)
+    assert (contenu, tls) == (PDF_A, ps.TLS_VERIFIE)
+    assert epinglee.calls == 0  # retour automatique : l'épinglage n'est pas tenté
+
+
+def test_le_certificat_epingle_ne_sert_qu_apres_un_echec_de_verification(monkeypatch):
+    monkeypatch.setattr(ps.time, "sleep", lambda s: None)
+    epinglee = FakeSessionEpinglee([FakeResponse(200, PDF_A)])
+    contenu, tls = ps.fetch_pdf_tls(session=FakeSession([_erreur_verification()]),
+                                    epinglee=epinglee)
+    assert contenu == PDF_A
+    assert tls == ps.note_epinglage()
+    assert ps.CERTIFICAT_EPINGLE["sha256"] in tls and "expire=2026-12-04" in tls
+
+
+def test_une_autre_erreur_reseau_ne_declenche_pas_l_epinglage(monkeypatch):
+    monkeypatch.setattr(ps.time, "sleep", lambda s: None)
+    epinglee = FakeSessionEpinglee([FakeResponse(200, PDF_A)])
+    autre = requests.exceptions.SSLError("EOF occurred in violation of protocol")
+    with pytest.raises(ps.FetchError):
+        ps.fetch_pdf_tls(session=FakeSession([autre, requests.ConnectionError("x")]),
+                         epinglee=epinglee, retries=2)
+    assert epinglee.calls == 0
+
+
+def test_la_colonne_tls_est_consignee(tmp_path):
+    row = ps.save_snapshot(PDF_A, T1, tmp_path, fingerprint=contenu_egal_octets,
+                           tls=ps.note_epinglage())
+    assert read_manifest(tmp_path)[0]["tls"] == row["tls"] == ps.note_epinglage()
+
+
+@pytest.fixture
+def serveur_tls(tmp_path):
+    """Un serveur HTTPS local à certificat auto-signé, hors ligne : (url, empreinte)."""
+    import http.server
+    import ssl
+    import threading
+
+    x509 = pytest.importorskip("cryptography.x509")
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    cle = ec.generate_private_key(ec.SECP256R1())
+    nom = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "localhost")])
+    maintenant = datetime.now(UTC)
+    cert = (x509.CertificateBuilder().subject_name(nom).issuer_name(nom)
+            .public_key(cle.public_key()).serial_number(1)
+            .not_valid_before(maintenant.replace(year=maintenant.year - 2))
+            .not_valid_after(maintenant.replace(year=maintenant.year - 1))  # expiré
+            .sign(cle, hashes.SHA256()))
+    (tmp_path / "c.pem").write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    (tmp_path / "k.pem").write_bytes(cle.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption()))
+    empreinte = hashlib.sha256(cert.public_bytes(serialization.Encoding.DER)).hexdigest()
+
+    class Gestionnaire(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(PDF_A)))
+            self.end_headers()
+            self.wfile.write(PDF_A)
+
+        def log_message(self, *args):
+            pass
+
+    serveur = http.server.HTTPServer(("127.0.0.1", 0), Gestionnaire)
+    contexte = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    contexte.load_cert_chain(tmp_path / "c.pem", tmp_path / "k.pem")
+    serveur.socket = contexte.wrap_socket(serveur.socket, server_side=True)
+    fil = threading.Thread(target=serveur.serve_forever, daemon=True)
+    fil.start()
+    yield f"https://127.0.0.1:{serveur.server_port}/", empreinte
+    serveur.shutdown()
+    serveur.server_close()
+
+
+def test_un_certificat_expire_est_refuse_par_la_verification_normale(serveur_tls):
+    url, _ = serveur_tls
+    with pytest.raises(requests.exceptions.SSLError) as exc:
+        requests.get(url, timeout=5)
+    assert ps.erreur_de_verification(exc.value)
+
+
+def test_seule_l_empreinte_epinglee_est_acceptee(serveur_tls):
+    url, empreinte = serveur_tls
+    r = ps.session_epinglee(empreinte).get(url, timeout=5, verify=False)
+    assert r.content == PDF_A
+    autre = hashlib.sha256(b"un autre certificat").hexdigest()
+    with pytest.raises(requests.exceptions.SSLError, match="[Ff]ingerprint"):
+        ps.session_epinglee(autre).get(url, timeout=5, verify=False)
+
+
+def test_bout_en_bout_l_epinglage_sur_un_certificat_expire(serveur_tls, monkeypatch):
+    monkeypatch.setattr(ps.time, "sleep", lambda s: None)
+    url, empreinte = serveur_tls
+    contenu, tls = ps.fetch_pdf_tls(url, retries=1, timeout_s=5,
+                                    epinglee=ps.session_epinglee(empreinte))
+    assert contenu == PDF_A and tls.startswith("epingle:")
+    with pytest.raises(ps.FetchError, match="épinglé refusé"):
+        ps.fetch_pdf_tls(url, retries=1, timeout_s=5,
+                         epinglee=ps.session_epinglee(hashlib.sha256(b"x").hexdigest()))

@@ -20,6 +20,17 @@ n'est pas ce dossier, mais les releases GitHub (voir `corridor.ingest.releases`)
 Le manifeste est aussi une donnée : il révèle à quelle fréquence la situation
 publiée change réellement.
 
+**Certificat épinglé (étape 11, décision du porteur du projet, 2026-12-13).** Le
+certificat TLS du port a expiré le 2026-12-04 et n'a pas été renouvelé. La vérification
+normale (chaîne, date, nom d'hôte) est **toujours tentée d'abord**. Si, et seulement si,
+elle échoue sur la vérification du certificat, la collecte réessaie en n'acceptant
+**qu'un seul certificat**, identifié par l'empreinte SHA-256 de sa forme DER
+(`CERTIFICAT_EPINGLE`), comparée avant l'envoi de la requête. Tout autre certificat est
+refusé. Dès que le port sert un certificat valide, la vérification normale réussit et
+l'épinglage ne sert plus. La colonne `tls` du manifeste dit lequel des deux chemins a
+servi : `verifie`, ou `epingle:sha256=…;expire=…`. La vérification n'est jamais
+désactivée en général.
+
 Usage : python -m corridor.ingest.port_status [--root DOSSIER] [--url URL]
 """
 
@@ -37,6 +48,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import requests
+from requests.adapters import HTTPAdapter
 
 SOURCE_URL = "https://status.djendjen-port.dz/status/"
 # Remplace VOTRE_EMAIL : un user-agent identifiable est une marque de respect envers la source.
@@ -52,7 +64,20 @@ MANIFEST_FIELDS = [
     "path",
     "release_asset",   # « raw-AAAA-MM/fichier.pdf » une fois publié, vide avant
     "error",
+    "tls",             # « verifie », ou « epingle:sha256=…;expire=… » ; vide avant 2026-12-13
 ]
+
+#: Le seul certificat accepté quand la vérification normale échoue. Vérifié le 2026-12-13
+#: dans les journaux de transparence (crt.sh, identifiant 22746046720) : émis pour
+#: *.djendjen-port.dz et djendjen-port.dz par Sectigo Public Server Authentication CA DV
+#: R36, autorité publique, journalisé le 2025-11-26 (Google Argon 2026h2, Sectigo
+#: Elephant 2026h2), valide du 2025-11-26 au 2026-12-04, non révoqué.
+CERTIFICAT_EPINGLE = {
+    "sha256": "55a27c472ededa4160f79f48fb39b15b0911b22e4262f4e4fff3b8a05beb5ae8",
+    "expire": "2026-12-04T23:59:59Z",
+    "crtsh_id": "22746046720",
+}
+TLS_VERIFIE = "verifie"
 
 #: Calcule l'empreinte du contenu d'un PDF ; None si le PDF est illisible.
 Fingerprinter = Callable[[bytes, datetime], str | None]
@@ -64,31 +89,94 @@ class FetchError(RuntimeError):
     """Le PDF n'a pas pu être récupéré après toutes les tentatives."""
 
 
-def fetch_pdf(
+class _AdaptateurEpingle(HTTPAdapter):
+    """N'accepte qu'un certificat : urllib3 compare l'empreinte SHA-256 du certificat
+    présenté (forme DER) à `empreinte` juste après la poignée de main, **avant** d'envoyer
+    la requête, et lève `SSLError` à la moindre différence."""
+
+    def __init__(self, empreinte: str):
+        self._empreinte = empreinte
+        super().__init__()
+
+    def init_poolmanager(self, *args, **kwargs):
+        kwargs["assert_fingerprint"] = self._empreinte
+        super().init_poolmanager(*args, **kwargs)
+
+
+def session_epinglee(empreinte: str = CERTIFICAT_EPINGLE["sha256"]) -> requests.Session:
+    """Une session HTTPS qui n'accepte que le certificat d'empreinte `empreinte`.
+
+    À appeler avec `verify=False` : la chaîne et la date ne sont pas vérifiées, l'identité
+    l'est par l'empreinte exacte, plus stricte qu'une chaîne (un seul certificat passe).
+    urllib3 tient d'ailleurs la connexion pour vérifiée et n'émet pas d'avertissement.
+    """
+    session = requests.Session()
+    session.mount("https://", _AdaptateurEpingle(empreinte))
+    return session
+
+
+def note_epinglage(certificat: dict = CERTIFICAT_EPINGLE) -> str:
+    return f"epingle:sha256={certificat['sha256']};expire={certificat['expire']}"
+
+
+def erreur_de_verification(exc: BaseException) -> bool:
+    """L'échec vient-il de la vérification du certificat (et non du réseau) ?"""
+    return isinstance(exc, requests.exceptions.SSLError) and (
+        "CERTIFICATE_VERIFY_FAILED" in str(exc)
+        or "SSLCertVerificationError" in str(exc))
+
+
+def _get_pdf(session, url: str, timeout_s: float, **kwargs) -> tuple[bytes | None, str]:
+    resp = session.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout_s, **kwargs)
+    if resp.status_code == 200 and resp.content.startswith(b"%PDF"):
+        return resp.content, ""
+    return None, (f"HTTP {resp.status_code}, {len(resp.content)} octets, "
+                  f"début={resp.content[:20]!r}")
+
+
+def fetch_pdf_tls(
     url: str = SOURCE_URL,
     retries: int = 3,
     backoff_s: float = 10.0,
     timeout_s: float = 60.0,
     session: requests.Session | None = None,
-) -> bytes:
-    """Télécharge le PDF ; réessaie en cas d'erreur réseau ou de réponse non-PDF."""
+    epinglee: requests.Session | None = None,
+) -> tuple[bytes, str]:
+    """Télécharge le PDF et dit par quel chemin TLS : (contenu, `tls` du manifeste).
+
+    Chaque tentative essaie d'abord la vérification normale ; le certificat épinglé
+    n'est tenté que si elle échoue **sur la vérification du certificat**.
+    """
     session = session or requests.Session()
     last_error = "échec inconnu"
     for attempt in range(1, retries + 1):
         try:
-            resp = session.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout_s)
-            if resp.status_code == 200 and resp.content.startswith(b"%PDF"):
-                return resp.content
-            last_error = (
-                f"HTTP {resp.status_code}, {len(resp.content)} octets, "
-                f"début={resp.content[:20]!r}"
-            )
+            contenu, last_error = _get_pdf(session, url, timeout_s)
+            if contenu is not None:
+                return contenu, TLS_VERIFIE
         except requests.RequestException as exc:
             last_error = f"{type(exc).__name__}: {exc}"
+            if erreur_de_verification(exc):
+                try:
+                    contenu, erreur = _get_pdf(epinglee or session_epinglee(), url,
+                                               timeout_s, verify=False)
+                    if contenu is not None:
+                        log.warning("Certificat invalide ; accepté par son empreinte "
+                                    "épinglée (%s)", note_epinglage())
+                        return contenu, note_epinglage()
+                    last_error += f" ; épinglé : {erreur}"
+                except requests.RequestException as exc2:
+                    last_error += f" ; épinglé refusé : {type(exc2).__name__}: {exc2}"
         log.warning("Tentative %d/%d échouée : %s", attempt, retries, last_error)
         if attempt < retries:
             time.sleep(backoff_s * attempt)
     raise FetchError(last_error)
+
+
+def fetch_pdf(url: str = SOURCE_URL, retries: int = 3, backoff_s: float = 10.0,
+              timeout_s: float = 60.0, session: requests.Session | None = None) -> bytes:
+    """Télécharge le PDF ; réessaie en cas d'erreur réseau ou de réponse non-PDF."""
+    return fetch_pdf_tls(url, retries, backoff_s, timeout_s, session)[0]
 
 
 class ManifestSchemaError(RuntimeError):
@@ -177,6 +265,7 @@ def save_snapshot(
     fetched_at: datetime,
     root: Path,
     fingerprint: Fingerprinter = pdf_content_sha256,
+    tls: str = TLS_VERIFIE,
 ) -> dict:
     """Archive le PDF et consigne la collecte ; le statut dépend du contenu, pas du fichier.
 
@@ -200,6 +289,7 @@ def save_snapshot(
         "size_bytes": len(content),
         "path": rel.as_posix(),
         "error": "" if content_sha else "contenu illisible : empreinte impossible",
+        "tls": tls,
     }
     append_manifest(manifest, row)
     return row
@@ -214,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
 
     fetched_at = datetime.now(UTC).replace(microsecond=0)
     try:
-        content = fetch_pdf(args.url)
+        content, tls = fetch_pdf_tls(args.url)
     except FetchError as exc:
         append_manifest(
             args.root / MANIFEST_NAME,
@@ -227,9 +317,9 @@ def main(argv: list[str] | None = None) -> int:
         log.error("Collecte échouée : %s", exc)
         return 1  # fait échouer le workflow → GitHub t'envoie un e-mail d'alerte
 
-    row = save_snapshot(content, fetched_at, args.root)
-    log.info("Statut=%s (contenu %s) taille=%s octets fichier=%s", row["status"],
-             row["content_sha256"][:12] or "illisible", row["size_bytes"], row["path"])
+    row = save_snapshot(content, fetched_at, args.root, tls=tls)
+    log.info("Statut=%s (contenu %s) taille=%s octets fichier=%s tls=%s", row["status"],
+             row["content_sha256"][:12] or "illisible", row["size_bytes"], row["path"], tls)
     return 0
 
 
