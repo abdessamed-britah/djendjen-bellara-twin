@@ -2,7 +2,15 @@ name: Collecte situation portuaire
 
 on:
   schedule:
-    - cron: "0 5,13,21 * * *"   # 06h, 14h, 22h heure d'Algérie (UTC+1) ; GitHub retarde souvent de plusieurs heures
+    # Trois créneaux de 8 h ouverts à 5 h, 13 h et 21 h UTC (CRENEAUX_UTC de
+    # corridor.ingest.port_status ; un test vérifie l'accord). Minute 17 plutôt que 0 : GitHub
+    # retarde ou saute surtout les exécutions planifiées à l'heure pile, où la charge est
+    # maximale. Deux rattrapages par créneau, à +2 h et +4 h : une exécution qui trouve déjà une
+    # collecte réussie dans son créneau s'arrête sans interroger le port ni écrire de ligne
+    # (étape 12, 2026-12-14 ; une seule exécution par jour du 10 au 13 décembre).
+    - cron: "17 5,13,21 * * *"   # ouverture des créneaux
+    - cron: "17 7,15,23 * * *"   # premier rattrapage
+    - cron: "17 1,9,17 * * *"    # second rattrapage (1 h UTC : créneau ouvert la veille à 21 h)
   workflow_dispatch:            # bouton « Run workflow » pour tester à la main
 
 permissions:

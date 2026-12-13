@@ -1,5 +1,6 @@
 import csv
 import hashlib
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -298,3 +299,82 @@ def test_bout_en_bout_l_epinglage_sur_un_certificat_expire(serveur_tls, monkeypa
     with pytest.raises(ps.FetchError, match="épinglé refusé"):
         ps.fetch_pdf_tls(url, retries=1, timeout_s=5,
                          epinglee=ps.session_epinglee(hashlib.sha256(b"x").hexdigest()))
+
+
+# --- créneaux et rattrapages (étape 12) ----------------------------------------------------
+
+
+@pytest.mark.parametrize(("instant", "ouverture"), [
+    (datetime(2026, 12, 14, 5, 0, tzinfo=UTC), datetime(2026, 12, 14, 5, 0, tzinfo=UTC)),
+    (datetime(2026, 12, 14, 12, 59, tzinfo=UTC), datetime(2026, 12, 14, 5, 0, tzinfo=UTC)),
+    (datetime(2026, 12, 14, 13, 17, tzinfo=UTC), datetime(2026, 12, 14, 13, 0, tzinfo=UTC)),
+    (datetime(2026, 12, 14, 23, 17, tzinfo=UTC), datetime(2026, 12, 14, 21, 0, tzinfo=UTC)),
+    (datetime(2026, 12, 15, 1, 17, tzinfo=UTC), datetime(2026, 12, 14, 21, 0, tzinfo=UTC)),
+    (datetime(2027, 1, 1, 4, 59, tzinfo=UTC), datetime(2026, 12, 31, 21, 0, tzinfo=UTC)),
+])
+def test_creneau_de(instant, ouverture):
+    assert ps.creneau_de(instant) == ouverture
+
+
+def _main_a(tmp_path, monkeypatch, instant, contenu=PDF_A):
+    appels = []
+
+    def telecharger(*args, **kwargs):
+        appels.append(instant)
+        if isinstance(contenu, Exception):
+            raise contenu
+        return contenu, ps.TLS_VERIFIE
+
+    monkeypatch.setattr(ps, "maintenant", lambda: instant)
+    monkeypatch.setattr(ps, "fetch_pdf_tls", telecharger)
+    code = ps.main(["--root", str(tmp_path)])
+    return code, appels
+
+
+def test_un_rattrapage_dans_un_creneau_deja_collecte_ne_fait_rien(tmp_path, monkeypatch):
+    code, appels = _main_a(tmp_path, monkeypatch, datetime(2026, 12, 14, 5, 40, tzinfo=UTC))
+    assert code == 0 and len(appels) == 1
+    code, appels = _main_a(tmp_path, monkeypatch, datetime(2026, 12, 14, 7, 30, tzinfo=UTC))
+    assert code == 0 and appels == []           # le port n'est pas interrogé
+    rows = read_manifest(tmp_path)
+    assert len(rows) == 1                       # et aucune ligne n'est écrite
+    assert rows[0]["creneau"] == "2026-12-14T05:00:00Z"
+
+
+def test_un_rattrapage_apres_un_echec_collecte(tmp_path, monkeypatch):
+    code, _ = _main_a(tmp_path, monkeypatch, datetime(2026, 12, 14, 13, 20, tzinfo=UTC),
+                      contenu=ps.FetchError("HTTP 503"))
+    assert code == 1
+    code, appels = _main_a(tmp_path, monkeypatch, datetime(2026, 12, 14, 15, 20, tzinfo=UTC))
+    assert code == 0 and len(appels) == 1
+    rows = read_manifest(tmp_path)
+    assert [r["status"] for r in rows] == ["error", "new"]
+    assert {r["creneau"] for r in rows} == {"2026-12-14T13:00:00Z"}
+
+
+def test_une_seule_collecte_reussie_par_creneau_sur_une_journee(tmp_path, monkeypatch):
+    """Les neuf exécutions planifiées d'une journée ne donnent que trois collectes."""
+    for h in (1, 5, 7, 9, 13, 15, 17, 21, 23):
+        _main_a(tmp_path, monkeypatch, datetime(2026, 12, 15, h, 17, tzinfo=UTC))
+    rows = read_manifest(tmp_path)
+    assert [r["creneau"][11:13] for r in rows] == ["21", "05", "13", "21"]
+    assert len({r["creneau"] for r in rows}) == len(rows)
+
+
+def test_le_cron_du_workflow_suit_les_creneaux():
+    texte = (Path(__file__).parents[1] / ".github/workflows/scrape.yml").read_text(
+        encoding="utf-8")
+    crons = re.findall(r'cron: "(\d+) ([\d,]+) \* \* \*"', texte)
+    assert crons, "aucune ligne cron lue"
+    principal = [int(h) for h in crons[0][1].split(",")]
+    assert tuple(principal) == ps.CRENEAUX_UTC
+    heures = [int(h) for _, hs in crons for h in hs.split(",")]
+    assert len(heures) == len(set(heures))      # aucune exécution en double
+    assert all(m != "0" for m, _ in crons)      # jamais à l'heure pile
+    # chaque créneau reçoit le même nombre d'exécutions
+    par_creneau = {}
+    for h in heures:
+        o = ps.creneau_de(datetime(2026, 12, 15, h, 17, tzinfo=UTC)).hour
+        par_creneau[o] = par_creneau.get(o, 0) + 1
+    assert set(par_creneau) == set(ps.CRENEAUX_UTC)
+    assert len(set(par_creneau.values())) == 1

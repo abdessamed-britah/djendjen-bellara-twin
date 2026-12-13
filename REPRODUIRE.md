@@ -56,6 +56,33 @@ Tout part de données publiques versionnées ou archivées :
   `raw-AAAA-MM`, `python scripts/fetch_raw.py` les retélécharge ;
 - `data/raw/port_stats/` : pages HTML des bilans de trafic 2022-2025 (versionnées).
 
+**Ordonnancement de la collecte (étape 12, 2026-12-14).** Du 10 au 13 décembre, GitHub n'a
+lancé le workflow planifié qu'une fois par jour (vers 5-9 h UTC) au lieu de trois, ce qui
+aurait suffi à rendre le test pré-enregistré non concluant (couverture exigée : 80 % de trois
+créneaux par jour). Deux changements, sans toucher à la règle figée de `prereg-v1` ni à ses
+bandes :
+
+- **minute 17 au lieu de l'heure pile** : GitHub retarde ou saute surtout les exécutions
+  planifiées à l'heure pile, où sa charge est la plus forte. La règle ne fixe aucune heure,
+  seulement trois créneaux programmés par jour ;
+- **deux rattrapages par créneau**, à +2 h et +4 h. Les créneaux font 8 h et s'ouvrent à 5 h,
+  13 h et 21 h UTC (`CRENEAUX_UTC` de `corridor.ingest.port_status`, accord avec le cron
+  vérifié par un test). Une exécution qui trouve déjà une collecte réussie dans son créneau
+  s'arrête **sans interroger le port et sans écrire de ligne** : une seule collecte réussie
+  par créneau, donc au plus trois par jour, comme avant. Une ligne « sautée » aurait été
+  comptée comme réussie par `instants_de_collecte`, qui retient tout statut autre que
+  `error` : c'est pourquoi rien n'est écrit. Un rattrapage n'interroge le port qu'après un
+  échec ou une exécution manquée.
+
+Le manifeste porte une colonne `creneau` (ouverture UTC du créneau de chaque ligne), vide pour
+les lignes antérieures au changement. La colonne `tls` (étape 11) dit si la collecte a
+servi la vérification normale ou le certificat épinglé.
+
+**Trou de collecte du 2026-12-04 21:26 UTC à la reprise** : certificat TLS du port expiré le
+2026-12-04, reprise après épinglage (étape 11). Aucune donnée de situation portuaire n'existe
+pour cette période ; elle précède la fenêtre pré-enregistrée, qui ne peut s'ouvrir avant le
+2026-12-15.
+
 Les sorties de simulation (`data/sim/*.json`, `*.parquet`, `*.csv`) sont ignorées par git et
 se recalculent par les commandes ci-dessous. Toutes les graines par défaut valent **20260924**.
 

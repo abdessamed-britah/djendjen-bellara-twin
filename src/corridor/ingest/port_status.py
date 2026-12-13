@@ -31,6 +31,16 @@ l'épinglage ne sert plus. La colonne `tls` du manifeste dit lequel des deux che
 servi : `verifie`, ou `epingle:sha256=…;expire=…`. La vérification n'est jamais
 désactivée en général.
 
+**Créneaux (étape 12, 2026-12-14).** La journée UTC est découpée en trois créneaux de 8 h
+qui commencent à `CRENEAUX_UTC` (5 h, 13 h, 21 h). Le workflow est lancé à l'ouverture de
+chaque créneau, puis deux fois en rattrapage, parce que GitHub retarde ou saute des
+exécutions planifiées (une seule par jour du 2026-12-10 au 2026-12-13). **Une seule collecte
+réussie est retenue par créneau** : une exécution qui trouve déjà une collecte réussie dans
+son créneau s'arrête sans interroger le port et **sans écrire de ligne**. Le port reçoit donc
+au plus trois collectes réussies par jour, et la règle de couverture du pré-enregistrement
+(collectes réussies rapportées à 3 créneaux par jour) garde son sens. La colonne `creneau`
+du manifeste donne l'ouverture du créneau auquel la ligne est rattachée.
+
 Usage : python -m corridor.ingest.port_status [--root DOSSIER] [--url URL]
 """
 
@@ -44,7 +54,7 @@ import os
 import sys
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import requests
@@ -65,7 +75,13 @@ MANIFEST_FIELDS = [
     "release_asset",   # « raw-AAAA-MM/fichier.pdf » une fois publié, vide avant
     "error",
     "tls",             # « verifie », ou « epingle:sha256=…;expire=… » ; vide avant 2026-12-13
+    "creneau",         # ouverture UTC du créneau de la collecte ; vide avant 2026-12-14
 ]
+
+#: Heures UTC d'ouverture des trois créneaux quotidiens, chacun de 8 h. Doivent égaler les
+#: heures du cron principal de `.github/workflows/scrape.yml` (vérifié par un test).
+CRENEAUX_UTC = (5, 13, 21)
+STATUTS_REUSSIS = ("new", "unchanged")
 
 #: Le seul certificat accepté quand la vérification normale échoue. Vérifié le 2026-12-13
 #: dans les journaux de transparence (crt.sh, identifiant 22746046720) : émis pour
@@ -240,6 +256,34 @@ def append_manifest(manifest: Path, row: dict) -> None:
         writer.writerow({k: row.get(k, "") for k in MANIFEST_FIELDS})
 
 
+def maintenant() -> datetime:
+    """Instant de la collecte, à la seconde (remplaçable en test)."""
+    return datetime.now(UTC).replace(microsecond=0)
+
+
+def creneau_de(t: datetime) -> datetime:
+    """Ouverture du créneau qui contient l'instant `t` (UTC)."""
+    t = t.astimezone(UTC)
+    ouvertures = [t.replace(hour=h, minute=0, second=0, microsecond=0) for h in CRENEAUX_UTC]
+    passees = [o for o in ouvertures if o <= t]
+    if passees:
+        return max(passees)
+    veille = t - timedelta(days=1)
+    return veille.replace(hour=max(CRENEAUX_UTC), minute=0, second=0, microsecond=0)
+
+
+def creneau_deja_collecte(manifest: Path, t: datetime) -> str | None:
+    """Instant de la collecte réussie déjà retenue dans le créneau de `t`, ou None."""
+    debut = creneau_de(t)
+    for row in read_manifest(manifest):
+        if row["status"] not in STATUTS_REUSSIS:
+            continue
+        instant = datetime.fromisoformat(row["fetched_at_utc"])
+        if debut <= instant <= t:
+            return row["fetched_at_utc"]
+    return None
+
+
 def pdf_content_sha256(content: bytes, fetched_at: datetime) -> str | None:
     """Empreinte de la situation décrite par un PDF ; None s'il ne se lit pas.
 
@@ -290,6 +334,7 @@ def save_snapshot(
         "path": rel.as_posix(),
         "error": "" if content_sha else "contenu illisible : empreinte impossible",
         "tls": tls,
+        "creneau": creneau_de(fetched_at).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     append_manifest(manifest, row)
     return row
@@ -302,7 +347,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
-    fetched_at = datetime.now(UTC).replace(microsecond=0)
+    fetched_at = maintenant()
+    deja = creneau_deja_collecte(args.root / MANIFEST_NAME, fetched_at)
+    if deja is not None:
+        log.info("Créneau de %s déjà collecté (%s) : rien à faire, aucune ligne écrite.",
+                 creneau_de(fetched_at).strftime("%Y-%m-%dT%H:%MZ"), deja)
+        return 0
     try:
         content, tls = fetch_pdf_tls(args.url)
     except FetchError as exc:
@@ -312,6 +362,7 @@ def main(argv: list[str] | None = None) -> int:
                 "fetched_at_utc": fetched_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "status": "error",
                 "error": str(exc)[:300],
+                "creneau": creneau_de(fetched_at).strftime("%Y-%m-%dT%H:%M:%SZ"),
             },
         )
         log.error("Collecte échouée : %s", exc)
