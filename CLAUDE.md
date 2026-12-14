@@ -943,6 +943,9 @@ python scripts/preenregistrement.py afficher  # bandes figées du pré-enregistr
 python scripts/preenregistrement.py tester    # verdict, seulement après la fenêtre (refuse avant)
 python scripts/controle_prereg.py             # addendum : contrôle hors fenêtre et puissance (~8 min)
 cd paper && latexmk                           # le papier ; chaque nombre dans paper/NOMBRES.md
+python scripts/figures_papier.py --format wsc # figures de la version WSC (Arial >= 9 pt)
+python scripts/bib_wsc.py                     # paper_wsc/refs.bib depuis paper/refs.bib
+cd paper_wsc && latexmk                       # version WSC (kit WSC 2026 dans paper_wsc/kit)
 ```
 
 Sorties : `data/sim/*.parquet` (ignoré par git, recalculable) et les figures versionnées de

@@ -14,12 +14,20 @@ Tout vient des résultats déjà calculés et sauvegardés par leurs scripts :
   valeur observée recalculée depuis les bilans de trafic archivés.
 
 Les données de chaque figure passent par la fonction `donnees_figure` du script qui les a
-produites : la figure du papier ne peut pas montrer autre chose que celle du README. Format
-IEEE : pleine largeur 7,16 pouces, une colonne 3,5 pouces, polices TrueType incorporées
-(les polices Type 3 sont refusées par les contrôles de soumission). La figure de structure
-du modèle n'est pas ici : elle est en TikZ, dans `paper/figures/structure.tex`.
+produites : la figure du papier ne peut pas montrer autre chose que celle du README. Deux
+formats, choisis par `--format` :
 
-Usage : python scripts/figures_papier.py [--sortie paper/figures]
+- `ieee` (défaut, sortie `paper/figures`) : pleine largeur 7,16 pouces, une colonne 3,5
+  pouces, corps 7 à 8 points ;
+- `wsc` (sortie `paper_wsc/figures`) : zone de texte de 6,5 pouces, Arial et **9 points au
+  moins** partout (le kit WSC 2026 demande « Arial, about 9 points minimum »), figures
+  tracées à leur taille finale pour que l'inclusion ne les réduise pas.
+
+Polices TrueType incorporées dans les deux cas (les polices Type 3 sont refusées par les
+contrôles de soumission). La figure de structure du modèle n'est pas ici : elle est en TikZ,
+dans `paper/figures/structure.tex` et `paper_wsc/figures/structure.tex`.
+
+Usage : python scripts/figures_papier.py [--format ieee|wsc] [--sortie DOSSIER]
 """
 
 import argparse
@@ -63,6 +71,29 @@ STYLE = {"font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5,
          "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 6.5,
          "pdf.fonttype": 42, "ps.fonttype": 42}
 
+#: Corps minimal des figures WSC, en points, à la taille où elles sont incluses.
+CORPS_MIN_WSC = 9
+STYLE_WSC = {"font.family": "sans-serif",
+             "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"],
+             "font.size": CORPS_MIN_WSC, "axes.titlesize": CORPS_MIN_WSC,
+             "axes.labelsize": CORPS_MIN_WSC, "xtick.labelsize": CORPS_MIN_WSC,
+             "ytick.labelsize": CORPS_MIN_WSC, "legend.fontsize": CORPS_MIN_WSC,
+             "pdf.fonttype": 42, "ps.fonttype": 42}
+
+#: Par format : style, sortie par défaut, et (largeur, hauteur) en pouces de chaque figure.
+#: Les largeurs WSC sont celles de l'inclusion dans `paper_wsc/main.tex` (`width=` en
+#: pouces), pour que la figure ne soit jamais réduite.
+FORMATS = {
+    "ieee": {"style": STYLE, "sortie": DEFAULT_SORTIE,
+             "these": (LARGEUR_COLONNE_POUCES, 2.45),
+             "factorielle": (LARGEUR_PAGE_POUCES, 2.5),
+             "validation": (LARGEUR_COLONNE_POUCES, 2.6)},
+    "wsc": {"style": STYLE_WSC, "sortie": Path("paper_wsc/figures"),
+            "these": (5.0, 3.1),
+            "factorielle": (6.5, 3.3),
+            "validation": (5.0, 3.2)},
+}
+
 
 def cv_central(raw=None) -> float:
     """cv_delai de la figure de validation : la valeur centrale de `assumptions.yaml`."""
@@ -104,13 +135,12 @@ def donnees_these(brut_exogene: dict, brut_endogene: dict,
 
 
 def figure_these(brut_exogene: dict, brut_endogene: dict, chemin: Path,
-                 brut_planifie: dict | None = None) -> Path:
+                 brut_planifie: dict | None = None, fmt: str = "ieee") -> Path:
     donnees = donnees_these(brut_exogene, brut_endogene, brut_planifie)
     styles = {"exogene": ("#d62728", "o"), "planifie": ("#7f7f7f", "^"),
               "endogene": ("#1f77b4", "s")}
-    with plt.rc_context(STYLE):
-        figure, ax = plt.subplots(figsize=(LARGEUR_COLONNE_POUCES, 2.45),
-                                  constrained_layout=True)
+    with plt.rc_context(FORMATS[fmt]["style"]):
+        figure, ax = plt.subplots(figsize=FORMATS[fmt]["these"], constrained_layout=True)
         if "limite" in donnees:
             moyenne, bas, haut = donnees["limite"]
             ax.axhspan(bas, haut, color="#1f77b4", alpha=0.15, linewidth=0)
@@ -137,11 +167,11 @@ def figure_these(brut_exogene: dict, brut_endogene: dict, chemin: Path,
     return chemin
 
 
-def figure_factorielle(par_variante: dict, chemin: Path) -> Path:
+def figure_factorielle(par_variante: dict, chemin: Path, fmt: str = "ieee") -> Path:
     donnees = fe.donnees_figure(par_variante)
     noms = [n for n, _, _ in fe.EFFETS] + ["interaction"]
-    with plt.rc_context(STYLE):
-        figure, axes = plt.subplots(1, len(fe.PANNEAUX), figsize=(LARGEUR_PAGE_POUCES, 2.5),
+    with plt.rc_context(FORMATS[fmt]["style"]):
+        figure, axes = plt.subplots(1, len(fe.PANNEAUX), figsize=FORMATS[fmt]["factorielle"],
                                     sharey=True, constrained_layout=True)
         for ax, cle in zip(axes, fe.PANNEAUX, strict=True):
             for k, variante in enumerate(fe.VARIANTES):
@@ -166,12 +196,11 @@ def figure_factorielle(par_variante: dict, chemin: Path) -> Path:
     return chemin
 
 
-def figure_validation(carte: dict, observes: dict, chemin: Path) -> Path:
+def figure_validation(carte: dict, observes: dict, chemin: Path, fmt: str = "ieee") -> Path:
     donnees = donnees_validation(carte, observes)
     couleurs = {"bas": "#d62728", "centre": "#1f77b4", "haut": "#2ca02c"}
-    with plt.rc_context(STYLE):
-        figure, ax = plt.subplots(figsize=(LARGEUR_COLONNE_POUCES, 2.6),
-                                  constrained_layout=True)
+    with plt.rc_context(FORMATS[fmt]["style"]):
+        figure, ax = plt.subplots(figsize=FORMATS[fmt]["validation"], constrained_layout=True)
         for stockage in va.NIVEAUX_STOCKAGE:
             d, bas, med, haut = donnees["series"][stockage]
             niveau = libelle(f"niveau_{stockage}", LANGUE)
@@ -194,7 +223,9 @@ def figure_validation(carte: dict, observes: dict, chemin: Path) -> Path:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--sortie", type=Path, default=DEFAULT_SORTIE)
+    parser.add_argument("--format", choices=sorted(FORMATS), default="ieee")
+    parser.add_argument("--sortie", type=Path, default=None,
+                        help="dossier de sortie (défaut : celui du format)")
     parser.add_argument("--factoriel", type=Path, default=fe.DEFAULT_JSON)
     parser.add_argument("--validation", type=Path, default=va.DEFAULT_JSON)
     parser.add_argument("--exogene", type=Path, default=ch.chemin_json(SCENARIO_EXOGENE))
@@ -202,6 +233,7 @@ def main(argv=None) -> int:
     parser.add_argument("--planifie", type=Path,
                         default=ch.chemin_json(SCENARIO_EXOGENE, "planifie"))
     args = parser.parse_args(argv)
+    sortie = args.sortie or FORMATS[args.format]["sortie"]
 
     exogene = json.loads(args.exogene.read_text(encoding="utf-8"))
     endogene = json.loads(args.endogene.read_text(encoding="utf-8"))
@@ -209,9 +241,10 @@ def main(argv=None) -> int:
     par_variante = fe.depuis_json(json.loads(args.factoriel.read_text(encoding="utf-8")))
     carte = va.depuis_json(json.loads(args.validation.read_text(encoding="utf-8")))
     observes = {p: va.observe(bornes) for p, bornes in va.PERIODES.items()}
-    for chemin in (figure_these(exogene, endogene, args.sortie / "thesis.pdf", planifie),
-                   figure_factorielle(par_variante, args.sortie / "factorial.pdf"),
-                   figure_validation(carte, observes, args.sortie / "validation.pdf")):
+    fmt = args.format
+    for chemin in (figure_these(exogene, endogene, sortie / "thesis.pdf", planifie, fmt),
+                   figure_factorielle(par_variante, sortie / "factorial.pdf", fmt),
+                   figure_validation(carte, observes, sortie / "validation.pdf", fmt)):
         print(f"figure écrite : {chemin}")
     return 0
 

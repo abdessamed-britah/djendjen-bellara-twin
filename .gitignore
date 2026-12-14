@@ -13,3 +13,4 @@ data/sim/
 data/raw/**/*.pdf
 # Sorties de compilation du papier (latexmk) : recalculables.
 paper/build/
+paper_wsc/build/

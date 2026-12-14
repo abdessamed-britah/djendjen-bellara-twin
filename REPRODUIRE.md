@@ -123,6 +123,9 @@ fois plus sur batterie.
 | 18 | `python scripts/ordre_accostage.py` | test FIFO sur les escales observées | secondes |
 | 19 | `python scripts/figures_papier.py` | figures du papier, en anglais et en PDF vectoriel, depuis les JSON de 4a, 4b, 8 et 10 → `paper/figures/` | secondes |
 | 20 | `cd paper && latexmk` | le papier, `paper/build/main.pdf` (reproductible à l'octet) | ~1 min |
+| 21 | `python scripts/figures_papier.py --format wsc` | figures de la version WSC (Arial, 9 points au moins, à leur taille finale) → `paper_wsc/figures/` | secondes |
+| 22 | `python scripts/bib_wsc.py` | bibliographie WSC dérivée de `paper/refs.bib` (sans commentaires, actes WSC au format du kit, entrée du dépôt) → `paper_wsc/refs.bib` ; affiche les TODO restants | secondes |
+| 23 | `cd paper_wsc && latexmk` | la version WSC 2027 sur le kit WSC 2026 (`paper_wsc/kit/`), `paper_wsc/build/main.pdf` | ~1 min |
 
 Les scripts longs écrivent leurs résultats en JSON ou CSV et savent les relire sans simuler
 (`--depuis-json`, `--depuis-csv`) : les figures se retracent en quelques secondes. Les

@@ -1,0 +1,586 @@
+% WSC 2027 version of the paper, built on the WSC 2026 author kit (paper_wsc/kit/). The
+% IEEE version stays in paper/. Every number below is listed in paper/NOMBRES.md with the
+% line of docs/results_summary.md it comes from; tests/test_papier_nombres.py checks both
+% versions. Build: cd paper_wsc && latexmk (see paper_wsc/latexmkrc). Figures:
+% python scripts/figures_papier.py --format wsc ; bibliography: python scripts/bib_wsc.py.
+\documentclass{wscpaperproc}
+
+% Reproducible PDF: no creation date, no random trailer ID.
+\pdfinfoomitdate=1
+\pdftrailerid{}
+
+\usepackage{latexsym}
+\usepackage{graphicx}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+% hyperref last, as the kit requires
+\usepackage[pdftex,colorlinks=true,urlcolor=blue,citecolor=black,anchorcolor=black,linkcolor=black]{hyperref}
+
+\newcommand{\figdir}{figures}
+
+% Theorem style of the kit: bold head, upright body.
+\newtheoremstyle{wsc}{3pt}{3pt}{}{}{\bf}{}{.5em}{}
+\theoremstyle{wsc}
+\newtheorem{proposition}{Proposition}
+
+% Float parameters of the kit.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\setcounter{topnumber}{2}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\dblfloatpagefraction}{0.85}
+
+\begin{document}
+
+\WSCpagesetup{Britah}
+
+\title{SERVICE LEVELS THAT NEVER SETTLE: DEMAND-CALIBRATED ARRIVALS IN PORT-TO-PLANT SUPPLY
+SIMULATION}
+
+% TODO (author): affiliation line: department, institution, city, state or province, COUNTRY.
+\author{\begin{center}Abdessamed Britah\textsuperscript{1}\\
+[11pt]
+\textsuperscript{1}TODO: affiliation, City, COUNTRY\end{center}
+}
+
+\maketitle
+
+\vspace{-12pt}
+
+\section*{ABSTRACT}
+Simulation models of port-fed supply chains can generate vessel arrivals independently of stock, at a rate calibrated on demand, and read a service level after about a year. In a targeted review of 15 published models, four combine such arrivals with a finite buffer, and none of the texts we could read checks that a steady state exists. Applying known results on reflected random walks, we show that if excess supply is never lost, the service level has no stationary value below one and storage capacity has no effect; with renewal arrivals, a one-year value is a transient of several points. On a port-to-steel-plant corridor rebuilt from public data, the service level rises from 0.858 at one year to 0.971 at fifty without leveling off. A reorder-point rule on the inventory position restores a steady state. Plotting the service level against the horizon is a cheap check.
+
+% =========================================================================================
+\section{INTRODUCTION}
+
+Bulk import corridors, in which a port receives raw material by sea and forwards it by rail
+to a processing plant, are a standard subject for discrete-event simulation
+\shortcite{vanvianen2014,deswaanarons2004}. A natural modeling choice is to generate vessel
+arrivals exogenously, at a mean rate equal to plant demand divided by vessel size, with some
+dispersion around it, and then to read a service level, such as the fraction of target
+production achieved, after one or a few simulated years; a targeted review of 15 published
+models finds exogenous arrivals calibrated on demand or production, in front of a finite
+buffer stock, in 4 of them (Section~\ref{sec:review}).
+
+Prior work already warns against uncontrolled arrivals. In a chemical port,
+\shortciteN{vanasperen2003} compare Poisson, equidistant and stock-controlled arrivals; under
+Poisson arrivals they find that the range of the stock is theoretically unbounded, and they
+conclude that Poisson arrivals are inadequate whenever arrivals are in fact controlled,
+recommending stock-controlled arrivals instead. \citeN{rodrigues2016} show, for an
+iron-ore export terminal, that the fitted arrival distribution alone changes the predicted
+demurrage more than fivefold. Neither the warning nor the remedy is
+therefore new.
+
+What has not been made explicit is what the failure does to a published service level.
+\emph{A model with exogenous arrivals calibrated on demand has no stationary service level;
+any value it reports is a transient whose level is set by the simulated horizon.} The
+argument is elementary, but its consequences for practice are large: in such a model, the
+service level read after one year depends on the horizon at least as much as on the levers
+being compared, and storage capacity, a lever such models are used to size
+\shortcite{vanvianen2014,sanchez2005}, has no effect at all.
+
+We found the problem while building a digital twin of an actual corridor from public data
+only. The study is independent and not affiliated with the port or the plant operator. The
+contributions are:
+\begin{enumerate}
+\item a method to reconstruct vessel calls from periodic public port snapshots, with
+departures treated as interval-censored, and a statement of what such a series can and
+cannot identify, complementing reconstructions from vessel-tracking data
+\shortcite{wu2020} (Section~\ref{sec:reconstruction});
+\item a diagnostic reading of known results on reflected random walks
+\shortcite{harrison1985,whitt2002}, in three steps: with renewal arrivals calibrated on demand, the
+service level is a transient of several points, $1-\beta(T)$ decaying as $T^{-1/2}$; with
+scheduled arrivals, the transient is negligible but $\beta(T)$ still tends to one; only
+stock-driven arrivals have a stationary service level below one. In none of the exogenous
+cases does storage capacity enter the loss. The unbounded stock range is the visible part of
+the failure; its consequence for a published service level is not, and it is what makes a
+one-year figure uninterpretable (Section~\ref{sec:trap});
+\item a practical diagnostic, plotting $\beta$ against the simulated horizon before reading
+it, and a remedy that is an instance of the stock-controlled arrivals of
+\shortciteN{vanasperen2003}, extended to random lead times, discrete plant outages and two
+hypotheses on vessel overtaking, and confronted with the port's public statistics
+(Sections~\ref{sec:model} and~\ref{sec:results}).
+\end{enumerate}
+
+% =========================================================================================
+\section{RECONSTRUCTING VESSEL CALLS FROM PUBLIC SNAPSHOTS}
+\label{sec:reconstruction}
+
+\subsection{Data}
+The port publishes a situation report as a PDF document listing berthed vessels, vessels
+at anchorage and expected arrivals, each with cargo, tonnage and an event time (berthing,
+anchoring or estimated time of arrival). A scheduled job downloads it three times a day and
+archives every document unchanged, so that every derived table can be rebuilt from the raw
+files. The document header gives the time the document was \emph{generated}, not the time
+its tables were updated. A change of situation is therefore detected on a fingerprint of
+the table contents, never on the file or its header. The second public source is the port's
+quarterly traffic statistics, which give tonnage landed by commodity.
+
+\subsection{From Observations to Calls}
+Each snapshot yields one observation per vessel. Observations are linked into calls by
+vessel name, with a status sequence (expected, at anchorage, berthed) that may not move
+backwards. A vessel that disappears briefly and reappears with the same cargo is attached
+to the same call. Nothing is corrected silently: 13 anomaly codes flag revised arrival
+estimates, berth changes, cargo changes and calls already in progress when the series
+starts (left-censored).
+
+A departure is never observed: a vessel is listed in one snapshot and absent from the next.
+Each departure is therefore an interval between the last snapshot listing the vessel and the
+first one that does not \shortcite{turnbull1976}. Durations computed on the lower end
+of the interval are lower
+bounds, and the width of the interval, set by the irregular timing of the scheduled job, is
+published with each call. Waiting and berth times use the published event times, which are
+actual movement times.
+
+\subsection{What the Series Identifies, and What It Does Not}
+The series identifies quantities measured \emph{at the port}. The apparent unloading rate,
+published tonnage divided by berth occupancy, is 24\,000~t/day; it comes from 3 iron-ore
+pellet calls, all at one berth and of one vessel size. Two waiting times at anchorage before
+the ore berth are measured, 183.2~h and 159.4~h. Among 13 bulk carriers that waited at
+anchorage, 6 of the 8 pairs that waited at the same time berthed in the reverse order of
+arrival (75\%, Wilson interval [41; 93]\%) \shortcite{wilson1927}. The test cannot speak
+to the queue at a single berth: all 8 pairs berthed at different berths, and 5 of them carried
+cargo of different categories.
+
+The series does not identify quantities set \emph{before} the port. Expected arrivals are
+announced about 1.5 days ahead, against an assumed mean supply lead time of 22 days. The
+spread between announced and actual arrival gives a lead-time coefficient of variation of
+0.028, a lower bound with no value as an estimate of the ordering lead time. The order of
+first announcement against the order of arrival is reversed for 2 of 148 pairs (1\%, [0; 5]\%)
+among 18 bulk carriers, which again measures arrival-estimate error, not overtaking between
+orders. The ordering policy and the lead-time distribution remain unobserved.
+
+From the quarterly statistics, the dispersion index of pellets landed per quarter is 0.83
+(bootstrap interval [0.21; 1.73], 16 quarters) \shortcite{efron1979}; it falls to 0.45 when
+one anomalous quarter is removed. Read as the squared coefficient of variation of
+inter-arrival times, it suggests near-Poisson arrivals, but that reading holds only if
+arrivals are exogenous, which is precisely what Section~\ref{sec:trap} questions.
+
+% =========================================================================================
+\section{THE TRAP: NO STEADY STATE UNDER DEMAND-MATCHED EXOGENOUS ARRIVALS}
+\label{sec:trap}
+
+\subsection{Statement}
+Consider a plant that consumes at rate $d$ while its feedstock is available and stops
+otherwise. Let $A(t)$ be the tonnage supplied by sea up to time $t$. When the stockyard is
+full, a vessel keeps its cargo on board, at berth or at anchorage, until space frees up: no
+supply is ever lost. Assume that the berth and rail capacities exceed $d$, so that, up to the
+transit delays between quay and furnace, the plant stops only when the total stock (on board in
+port, at the port, on rail and at the plant) is exhausted. Let $S_0$ be the initial stock and
+\begin{equation*}
+X(t) = S_0 + A(t) - d\,t
+\end{equation*}
+the net input. The total stock is $I(t) = X(t) + L(t)$, where the lost production
+\begin{equation*}
+L(t) = \max\Bigl(0,\; \sup_{u\le t} \bigl(-X(u)\bigr)\Bigr)
+\end{equation*}
+is the one-sided regulator of $X$ at zero \shortcite{harrison1985,whitt2002}. Define the
+service level over horizon $T$ as $\beta(T) = 1 - L(T)/(dT)$, the fraction of target
+production not lost for lack of feedstock.
+
+\begin{proposition}[known; \citeNP{harrison1985,whitt2002}; applied here as a diagnostic]
+\emph{(a)} If $A(t)/t\to d$ (supply calibrated on demand), then $L(T)/T\to 0$ and
+$\beta(T)\to 1$: no stationary service level below one exists, and the storage capacity does
+not enter $L$.
+\emph{(b)} If vessels of i.i.d.\ sizes $Q_i$ arrive at the epochs of a renewal process of
+rate $d/\mathbb{E}[Q]$, with squared coefficients of variation $c_a^2$ (inter-arrival times)
+and $c_Q^2$ (sizes), $c_a^2+c_Q^2>0$, then $L(T)$ is of order $\sqrt{T}$: for the total stock,
+$L(T)/\sqrt{T}$ converges in distribution to $\sigma\sup_{u\le 1}B(u)$, where $B$ is a standard
+Brownian motion and $\sigma^2 = d\,\mathbb{E}[Q]\,(c_a^2 + c_Q^2)$; the transit delays add a
+term of the same order. Hence $1-\beta(T)$ decays as $T^{-1/2}$.
+\emph{(c)} If $A(t)-dt$ stays bounded (a fixed schedule, bounded delays, constant sizes), $L(T)$
+is bounded and $1-\beta(T) = O(1/T)$.
+\emph{(d)} If instead a vessel whose cargo does not fit in storage of capacity $K$ is diverted,
+supply is lost at an upper barrier: the stock is regulated at both $0$ and $K$, the two-sided
+regulated process is stationary, $L(T)/T$ tends to a positive limit and $\beta(T)\to\beta_\infty<1$.
+For zero drift and a Brownian approximation with the $\sigma^2$ of (b), the lost production
+accrues at rate $\sigma^2/(2K)$ \shortcite{harrison1985}, so $1-\beta_\infty \approx
+\sigma^2/(2Kd)$, which falls as $1/K$: this is the slope $-1$ that Section~\ref{sec:measurement}
+measures at $-1.07$.
+\end{proposition}
+
+\emph{Sketch of proof} of (a)--(c). (a) $X(u)/u\to 0$, so $\sup_{u\le T}(-X(u))/T\to 0$. (b) The drift of $X$ is
+zero by calibration; by the functional central limit theorem for renewal-reward processes
+\shortcite{whitt2002}, $(X(Tu)-S_0)/\sqrt{T}$ converges to $\sigma B(u)$, the regulator map is
+continuous, and the regulator of $\sigma B$ at time one has the law of $\sigma\sup_{u\le1}B(u)$
+\shortcite{harrison1985,karatzas1998}. (c) $X$ is bounded below. In all three cases the initial
+stock only shifts the barrier by a fixed tonnage, and since no supply is ever lost, the upper
+bound of the inventory never acts on $X$, so the capacity cannot appear in $L$.
+\hfill$\square$
+
+Scheduled arrivals with i.i.d.\ sizes lie between (b) and (c): the schedule term is bounded
+but the size term is a random walk, so $L(T)$ is still of order $\sqrt{T}$, with
+$\sigma^2 = d\,\mathbb{E}[Q]\,c_Q^2$ only, which is small when sizes vary little. Three
+consequences follow. Any service level read at a finite horizon is a transient. With renewal
+arrivals, the level read after one year mixes the corridor with the horizon. And storage
+capacity is inert unless the model loses or diverts supply when it is full, which a model that
+lets vessels wait does not.
+If each lot leaves the yard after a random dwell time, as in yard-sizing studies of terminals
+\shortcite{vanvianen2014}, rather than being drawn by a plant at a roughly constant rate, the number
+of lots in the yard is that of an infinite-server queue. It is stationary, and under Poisson
+arrivals it is Poisson-distributed with mean $\lambda\mathbb{E}[D]$ whatever the dwell-time
+distribution \shortcite[Sect.~5.2]{gross2008};
+the trap does not arise, which may be why terminal studies do not report it.
+
+\subsection{Measurement}
+\label{sec:measurement}
+The simulated baseline, with Poisson arrivals, was replicated 20 times and each replication
+was read at horizons from 1 to 50 years along the same trajectory. Fitting the mean deficit
+as $aT^p$ gives $p = 0.578$ [0.434; 0.718] \emph{with} the nominal initial stock, and
+$p = 0.492$ [0.367; 0.599] \emph{with zero} initial stock. Both intervals contain $1/2$ and
+exclude 0 (bounded deficit) and 1 (stationary regime with losses); the initial stock steepens
+the apparent slope because it shrinks the deficit at short horizons only, so the second
+exponent is the one that describes the random walk itself. The service level rises from
+0.858 at one year to 0.971 at fifty years without leveling off (Figure~\ref{fig:thesis}, red).
+Holding the initial stock fixed and multiplying both
+storage capacities by 12 changes production by less than 0.002\% at horizons of 1, 4 and 12
+years. An earlier result of the project, in which larger storage appeared to reduce losses
+markedly, came entirely from the initial stock, which the scenarios derived from capacity.
+
+The boundary case was measured with the same protocol: one vessel scheduled every
+$\mathbb{E}[Q]/d$, each arriving with an independent delay uniform on $\pm 3$ days. Losses fall
+to 0.03--0.04\%, and $\beta$ shows no significant paired difference beyond 8 years
+(Figure~\ref{fig:thesis}, gray); yet batch means over 400 years give $0.9999 \pm 0.0001$, above
+the 50-year replications, so the apparent plateau still creeps toward one. With constant
+vessel sizes, case (c), no stock-out occurs at any horizon.
+
+Case (d) was measured by diverting, on arrival, any vessel whose cargo does not fit in the
+free stockyard space net of the cargoes already in port. With the same 20 replications,
+$\beta$ converges: no paired difference is significant beyond 8 years, batch means over 400
+years give $\beta_\infty = 0.8247 \pm 0.0118$, in agreement with the 50-year replications,
+and the deficit exponent beyond the transient is 1.028 [0.976; 1.084]. Storage becomes a
+lever: multiplying both capacities by 0.5, 1, 2 and 4 gives $\beta$ = 0.623, 0.828, 0.915 and
+0.960 (16 years after a 4-year warm-up, paired, all differences significant), and
+$\log(1-\beta)$ against $\log f$ has slope $-1.07$, against $-1$ predicted by reflection at
+two barriers \shortcite{harrison1985}. With waiting vessels, the same capacities give 0.9737 to
+0.9759. This delimits the scope of the proposition; it does not describe the site, where
+vessels wait.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=5in]{\figdir/thesis.pdf}
+\caption{Service level against the simulated horizon, same corridor, same 20 paired
+replications per model, each read along one trajectory (bands: 95\% intervals). Red: exogenous
+Poisson arrivals at the demand rate; $\beta$ keeps rising with no plateau. Gray: exogenous
+arrivals scheduled at the demand rate with a bounded random delay; losses nearly vanish but
+$\beta$ still tends to one. Blue: endogenous
+$(s,Q)$ supply; $\beta$ stabilizes, and the shaded strip is its limit $\beta_\infty$ estimated by
+batch means over a single 400-year run.}
+\label{fig:thesis}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\input{\figdir/structure.tex}
+\caption{Structure of the corridor model. Black: material flow from sea to furnace. Red
+dashed: the two blockings, which propagate upstream (a full stockyard holds the vessel at the
+berth; a full plant stock holds the rakes). Blue: the supply loop of the endogenous model: the
+inventory position, which counts everything afloat, at the port, on rail and at the plant, is
+reviewed at each consumption, and a vessel is chartered when it falls below $s$. The exogenous
+model has no loop: vessels come from an independent process at the demand rate (gray dotted).}
+\label{fig:structure}
+\end{figure}
+
+\subsection{Arrival Processes in Published Models}
+\label{sec:review}
+To see whether this configuration occurs in practice, we coded 15 published simulation
+models in which vessels supply a stock or are loaded from one (Table~\ref{tab:review}). The
+review is targeted, not systematic: the models were found by queries, mostly in the Winter
+Simulation Conference archive and in open-access journals, and coded by a single reader; for
+6 of them only an abstract or an excerpt was accessible. Seven of the 15 models generate
+arrivals by a fitted random process and 3 by a schedule or a replay of past arrivals; 5 make
+arrivals depend on the stock, 2 of them only as a comparison variant. When the horizon is
+stated, it is about one year in 6 of 8 cases, and none of the texts read reports a check that
+a steady state exists; one notes an initial transient of about 3000~h without removing it
+\shortcite{anderson2003}. Four models combine exogenous arrivals calibrated on demand or production
+with a finite buffer stock, the configuration of the proposition
+\shortcite{fioroni2010,anauate2019,rodrigues2016,teucke2025}. The most recent compares fixed
+scheduled supply with stock-triggered supply over one year, without replications
+\shortcite{teucke2025}; that its fixed supply against random demand forms a driftless walk is our
+interpretation, not the authors'.
+
+This is not a criticism of these studies. For a fixed-horizon question, such as what will
+happen next year, a one-year horizon is legitimate, and most of these models answer other
+questions, such as vessel waiting or berth occupancy. The trap applies only when such a figure
+is read as a long-run service level, or used to size storage.
+
+\begin{table}[t]
+\caption{Arrival processes in 15 published models (targeted review, single coder).}
+\label{tab:review}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l l >{\raggedright\arraybackslash}p{2.6cm} l >{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+Ref. & Arr. & Calibr. & Horizon & Loop & Exposure \\
+\midrule
+\shortciteNP{vanasperen2003} & R/P/S & volume & n.d. & S var. & range unbounded, noted \\
+\shortciteNP{fioroni2010} & R & plan & n.d. & no & strong \\
+\shortciteNP{anauate2019} & R & n.d. & 1 y & no & possible \\
+\shortciteNP{rodrigues2016} & R & volume & 13 mo, 3 runs & no & possible \\
+\shortciteNP{vanvianen2014} & R & volume & n.d. & no & low (dwell time) \\
+\shortciteNP{cimpeanu2015} & R & n.d. & 1 y & no & none (no stock) \\
+\shortciteNP{dundovic2009} & P & plan & 1 y & no & low (bounded delay) \\
+\shortciteNP{teucke2025} & P/S & demand & 1 y, 1 run & S var. & strong$^{*}$ \\
+\shortciteNP{kawakami2021} & R & history & n.d. & no & low \\
+\shortciteNP{seong2011} & S & plan & n.d. & planned & low \\
+\shortciteNP{anderson2003} & S & --- & transient kept & yes & initial transient \\
+\shortciteNP{tikasz2015} & P & demand & n.d. & no & n.d. \\
+\shortciteNP{sanchez2005} & n.d. & demand & 50-y life & n.d. & to be read \\
+\shortciteNP{kumano2024} & n.d. & n.d. & n.d. & n.d. & n.d. \\
+ERIA$^{\dagger}$ & S & --- & 1 y & yes & low \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{\textwidth}{\footnotesize Arr.: R fitted random process, P schedule or replay, S driven
+by the stock. Calibr.: what the arrival rate is set on. Loop: feedback from stock to arrivals
+(S var.: only in a comparison variant). Exposure: whether a long-run reading under
+demand-calibrated exogenous arrivals is at stake; it assumes that supply is not lost when
+storage is full (vessels wait), which was not checked for the models classed strong or
+possible. n.d.: not found in the text read, not absent
+from the paper. $^{*}$Our interpretation, not the authors'. $^{\dagger}$Gray literature
+(2020 report). Coding and sources: \texttt{docs/revue\_ciblee.md} in the repository.}
+\end{table}
+
+% =========================================================================================
+\section{THE CORRECTIVE MODEL}
+\label{sec:model}
+
+\subsection{Endogenous Supply}
+The corrected model, written in SimPy \shortcite{simpy}, keeps the port, berth, rail and
+plant processes of the original and replaces the arrival process by a continuous-review
+$(s,Q)$ policy \shortcite{zipkin2000} (Figure~\ref{fig:structure}), an instance of the
+stock-controlled arrivals of \shortciteN{vanasperen2003}. Whenever the inventory position falls below
+the reorder point $s$, vessels are chartered one at a time ($Q$ = one vessel) until it is back
+at or above $s$. The position counts the stockyard, the
+plant stock, rail wagons in transit and everything afloat: vessels at sea, at anchorage, and
+the cargo still on board at berth. Without the last term, the position would drop by a full
+vessel at berthing and the policy would order for nothing. The policy is reviewed only when
+the plant consumes, since unloading, rail transfer and arrivals move material without
+removing it. Each order draws its vessel size, unloading rate and lead time from separate
+random streams, so that the $n$-th order has the same three values in every configuration
+compared, which makes paired comparisons tight.
+
+All non-constant distributions are gamma laws with a given mean and coefficient of
+variation. The lead time has a mean of 22 days [15; 30] and a coefficient of variation of
+0.25 [0.10; 0.60]; the reorder point is 30 or 35 days of mean consumption, in a range of
+[15; 60], set at the cost optimum of each variant. None of these three parameters has a
+public source (Section~\ref{sec:limits}).
+
+\subsection{Discrete Outages and Overtaking}
+The plant has a fixed annual availability. In the \emph{continuous} variant (C) it runs at
+that average rate; in the \emph{discrete} variant (D) it alternates between full rate and
+unplanned outages with a mean duration of 7 days [2; 30], at the same availability. D is the
+most irregular reading of the availability figure, an upper bound on consumption
+irregularity. Lead times are drawn independently for each order, so a late vessel can be
+overtaken by the next one. Two hypotheses are kept side by side: overtaking \emph{permitted}
+(p), realistic for independent charters from different origins, and \emph{forbidden} (i), where
+each vessel arrives no earlier than the previous one. The public series cannot separate them
+(Section~\ref{sec:reconstruction}), so every result is reported under the four variants Cp,
+Ci, Dp and Di.
+
+\subsection{Evidence Chain}
+Table~\ref{tab:evidence} lists the checks. The berth queue alone was checked against the
+exact Pollaczek--Khinchine mean wait \shortcite{gross2008}, in a scenario where the
+storage is made large enough that service times are independent of the queue. The supply
+model was then confronted with the quarterly dispersion of landed tonnage. With continuous
+consumption it is refuted: it is far too regular, and the gap is not an artifact of trend or
+vessel size. With discrete outages it is \emph{not refuted} on 2023--2025: 118 of 126
+combinations of outage duration, storage level, lead-time variability and overtaking keep
+the observed value inside the simulated 5--95\% band, and only the shortest outages (2 days)
+are rejected. Three reservations bound this result. The test has low power: the simulated
+bands span almost an order of magnitude (Figure~\ref{fig:validation}). The reference period
+2023--2025 was chosen \emph{after} seeing the role of 2022, which only outages of 30 days
+reproduce (15 of 126 combinations, all at 30 days). And other mechanisms could produce a
+similar dispersion. The test does not discriminate the lead-time variability either:
+18, 19, 21, 21 and 21 of 21 combinations pass at coefficients of variation 0.10, 0.25, 0.40,
+0.50 and 0.60.
+
+\emph{Prospective test.} Because the 2023--2025 period was chosen after the data were seen, a
+prospective test was registered before any new data (repository tags \texttt{prereg-v1} and
+\texttt{prereg-v1-addendum}). Over a 182-day window of the snapshot series, three statistics
+of iron-ore calls (number of arrivals, mean anchorage wait, squared coefficient of variation
+of inter-arrival times) are compared with bands simulated from the four variants, at a global
+risk of 5\% split over the three statistics; the model is refuted only if a statistic falls
+outside the bands of all four variants. In simulation, the rule refutes 1.6 to 2.8\% of
+windows when the model itself is true, and 64 to 66\% when supply is exogenous with Poisson
+arrivals; it does not discriminate the four variants. A descriptive check on the period
+already collected, outside the window and therefore not part of the verdict, gives 4
+arrivals and a mean wait of 74.1~h, above the bands of all four variants. Two candidate
+causes were stated before the window opens: the ore berth is shared with other cargo, which
+the model treats as dedicated, and ore vessels can arrive together (two arrived 45 minutes
+apart). The verdict will be computed after the window closes and published whatever it is.
+
+\begin{table}[t]
+\caption{Evidence chain for the corrective model.}
+\label{tab:evidence}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{3.4cm}@{}}
+\toprule
+Check & Statistic & Outcome \\
+\midrule
+Berth queue vs.\ Pollaczek--Khinchine (200 runs $\times$ 8 years) & mean wait 37.96~$\pm$~1.40~h vs.\ 38.53~h & consistent \\
+Continuous consumption vs.\ traffic data (8 seeds $\times$ 100 years) & dispersion index, median 0.067--0.089 vs.\ 0.83; $P(I \ge 0.45)=0$ & refuted \\
+Same, within-year CV$^2$ of tonnage & 0.174 observed vs.\ [0.006; 0.032] simulated & refuted \\
+Discrete outages, 2023--2025 (4 seeds $\times$ 60 years) & observed value inside 5--95\% band & not refuted (118/126) \\
+Discrete outages, 2022--2025 & same & 15/126, all at 30-day outages \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=5in]{\figdir/validation.pdf}
+\caption{Within-year squared coefficient of variation of quarterly tonnage landed, simulated
+(median and 5--95\% band, discrete outages, lead-time coefficient of variation 0.25,
+overtaking permitted, three storage levels) against the value observed on 2023--2025. The
+observed value lies inside the bands except for the shortest outages, but the bands are
+wide: the test has low power, and the period was chosen after the data were seen.}
+\label{fig:validation}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=6.5in]{\figdir/factorial.pdf}
+\caption{Effects of a second berth and of high storage on the corrected model, expansion
+scenario, 200 paired replications of 16 years, four variants, 95\% intervals (often smaller
+than the markers on the cost panels). Effects on the service level are in percentage points.
+Costs are illustrative: the unit costs (margin per tonne, demurrage rate, pellet price,
+carrying rate) have no local source, and demurrage is counted on all anchorage time without
+laytime, hence an upper bound.}
+\label{fig:factorial}
+\end{figure}
+
+\subsection{Protocol}
+Each run is warmed up for 4 years and measured over the next 16. The warm-up is handled by
+differencing cumulative counters at the end of the warm-up rather than by resetting them,
+which keeps both mass balances exact \shortcite{law2015}. Configurations are
+compared on paired replications sharing a master seed, with 95\% intervals on the paired
+difference.
+
+% =========================================================================================
+\section{RESULTS}
+\label{sec:results}
+
+\subsection{Stationarity Recovered}
+With endogenous supply, the service level converges. Read on the same corridor, with the
+same protocol as the exogenous model, it stays between 0.987 and 0.991 at every horizon, and
+no paired difference between successive horizons beyond 8 years is significant
+(Figure~\ref{fig:thesis}, blue). The deficit now grows linearly: fitted on horizons of 8 years
+and more, its exponent is 1.048 [0.952; 1.134], the signature of a stationary regime with
+losses. Batch means over a single 400-year run \shortcite{law2015} give
+$\beta_\infty = 0.9867 \pm 0.0012$ in the current configuration and $0.9912 \pm 0.0008$ in
+the expansion scenario, and independent replications agree with them. The ranking of the
+two scenarios depends on overtaking. Over 200 paired replications, forbidding it lowers the
+expansion scenario from $0.9912 \pm 0.0003$ to $0.9753 \pm 0.0006$ (paired difference
+$-0.0159 \pm 0.0005$) and the current configuration only from $0.9882 \pm 0.0004$ to
+$0.9863 \pm 0.0005$ ($-0.0020 \pm 0.0003$), so the expansion scenario ranks first only when
+overtaking is permitted: with more orders in transit, an overtaking vessel more often fills a
+gap that a late one would have opened \shortcite{hayya2008}. The
+same feedback that restores a steady state also changes what dispersion of arrivals means:
+it becomes an output of the policy and of the lead-time variability instead of an input.
+
+\subsection{What the Corrected Model Says about Levers}
+The following is an illustration of what the model implies, not a recommendation: the
+storage capacities and the lead-time parameters are not sourced. Figure~\ref{fig:factorial}
+shows a $2\times2$ design (one or two ore berths, base or high storage) in the expansion
+scenario, with 200 paired replications of 16 years in each of the four variants.
+
+\emph{Storage does not serve production.} High storage changes the service level by
+$-0.007$ to $-0.022$ points with one berth, nowhere a gain. This holds in all four variants.
+
+\emph{The second berth acts on the queue, not on production.} Its effect on the service level
+is significant but negligible, $+0.005$ to $+0.058$ points with base storage. It removes most
+of the anchorage wait, and with it demurrage: $-1.96$ to $-3.56$~M~USD/year, and $-1.61$ to
+$-3.03$~M~USD/year of total cost against a base-case total of 4.96 to 8.43~M~USD/year. These
+amounts rest on unit costs without a local source and on demurrage counted as an upper bound;
+they are gross of the investment and operation of a second berth, which is itself not an
+observed configuration.
+
+\emph{Stock-outs follow late vessels, not plant restarts.} Discrete outages lower the service
+level by 1.3 to 2.1 points and multiply stock-out episodes: 0.15 and 0.85 episodes per year
+in the continuous variants against 2.50 and 5.42 in the discrete ones. A natural explanation,
+that the plant runs out after a restart because it then consumes at full rate, is rejected:
+the relative risk of a stock-out in the 22 days after a restart is 0.20 and 0.30. A lead-time
+delay beyond its 90th percentile precedes 85 to 98\% of episodes, against 21 to 23\% of
+arbitrary instants. Counting the reorder point in days of full-rate rather than mean
+consumption closes 100\% and 92\% of the continuous--discrete gap in episodes; in tonnes,
+however, it is merely a higher reorder point, and it adds 89 and 82~kt of average stock.
+
+\emph{The reorder point is the lever.} The cost-optimal reorder point grows with lead-time
+variability, from 27.5 to 44.4 days (Ci) and from 31.7 to 44.8 days (Di) as the coefficient
+of variation goes from 0.10 to 0.60, but much less when overtaking is permitted, from 27.5
+to 35.2 days (Cp) and from 31.7 to 36.1 days (Dp). Propagating the parameter ranges through 500 draws, the long-run service level at
+a fixed reorder point has a 5th percentile between 85.8\% and 97.2\% across variants; with
+the reorder point adapted to the lead-time variability, between 92.3\% and 98.8\%. The
+adapted figure assumes that the operator knows its lead-time variability, which this study
+cannot measure.
+
+% =========================================================================================
+\section{LIMITATIONS AND CONCLUSION}
+\label{sec:limits}
+
+The analytic argument assumes that no supply is ever lost, that berth and rail capacities
+exceed demand, and, for the rate in $\sqrt{T}$, a finite-variance renewal arrival process. When vessels are diverted instead, the measured service level is stationary and below one,
+and storage becomes a lever (Section~\ref{sec:measurement}); a model with any feedback from
+stock to arrivals also has a stationary service level.
+
+The corridor study has several limitations. The two storage capacities are unknown and are
+explored over wide ranges. The lead-time mean and variability and the reorder point have no
+public source, and the snapshot series cannot measure them. The validation is a
+non-refutation of low power on a period chosen after seeing the data, and discrete outages
+are the most irregular reading of the plant availability. The continuous-review policy is
+the most reactive possible, so its stock-outs are a lower bound when charters are in fact
+fixed by monthly or quarterly programs. The berth queue is first-come first-served, which
+the observed series neither confirms nor refutes at a single berth. The unloading rate rests
+on 3 calls. All monetary amounts use unit costs without a local source and an upper-bound
+demurrage count.
+
+The general lesson is simple and cheap to check. Before reading a service level from a
+corridor model with exogenous arrivals, plot it against the simulated horizon: if it keeps
+rising, there is nothing stationary to read, and the levers compared at that horizon are
+compared on a transient. Giving the supply a feedback on the inventory position, even a
+crude $(s,Q)$ rule, is enough to restore a steady state.
+
+\subsection{Code and Data Availability}
+The code, the scenario files, the archived public data and the scripts that produce every
+number and figure of this paper are available in the project repository \cite{depot}; the
+results were frozen at the tag \texttt{v0.2-resultats}. The raw port snapshots are archived
+unchanged as release assets of that repository, and the traffic statistics as the published
+web pages. The repository documentation is in French; \texttt{paper/NOMBRES.md} maps every
+number of this paper to its line in the results table.
+
+\section*{ACKNOWLEDGMENTS}
+The author used an AI assistant (Claude, Anthropic, through Claude Code) to write and test
+the simulation and analysis code, to run the analyses and to draft this manuscript. All
+numbers were produced by versioned scripts and are traceable to the repository. The author
+reviewed the content and takes full responsibility for it.
+
+% References and author biographies in 9 points, as the kit requires.
+\footnotesize
+
+\bibliographystyle{wsc}
+\bibliography{refs}
+
+\section*{AUTHOR BIOGRAPHIES}
+
+% TODO (author): one paragraph, position and scientific background, with an e-mail address
+% given by \email{...}, as the kit requires.
+\noindent {\bf \MakeUppercase{Abdessamed Britah}} TODO: biography to be supplied by the author
+(one paragraph: position and scientific background), with the author's e-mail address.
+
+\end{document}

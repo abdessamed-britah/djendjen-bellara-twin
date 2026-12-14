@@ -1,0 +1,16 @@
+# Compilation du papier WSC : `cd paper_wsc && latexmk`. Les fichiers de style du kit WSC 2026
+# sont lus dans kit/, sans copie. Figures : `python scripts/figures_papier.py --format wsc` ;
+# bibliographie : `python scripts/bib_wsc.py` (depuis la racine du dépôt).
+# TeX Live lit TEXINPUTS et BSTINPUTS ; MiKTeX les ignore et prend --include-directory.
+use Cwd;
+my $kit = Cwd::abs_path('kit');
+my $sep = ($^O eq 'MSWin32') ? ';' : ':';
+$ENV{'TEXINPUTS'} = "$kit$sep" . ($ENV{'TEXINPUTS'} // '');
+$ENV{'BSTINPUTS'} = "$kit$sep" . ($ENV{'BSTINPUTS'} // '');
+my $miktex = (`pdflatex --version` =~ /MiKTeX/) ? "--include-directory=\"$kit\"" : '';
+@default_files = ('main.tex');
+$pdf_mode = 1;
+$bibtex_use = 2;
+$out_dir = 'build';
+$pdflatex = "pdflatex $miktex -interaction=nonstopmode -halt-on-error -file-line-error %O %S";
+$bibtex = "bibtex $miktex %O %S";
